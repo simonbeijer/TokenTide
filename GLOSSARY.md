@@ -5,7 +5,7 @@ TokenTide is a macOS menu bar app that starts Claude Code at chosen times, so th
 ## Language
 
 **Entry**:
-One item in the app's list: something that starts Claude at a Start time, exactly once. An Entry is either a Wake or a Run.
+One item in the Schedule or the Log: something that starts Claude at a Start time, exactly once. An Entry is either a Wake or a Run.
 _Avoid_: Row, job, task, item
 
 **Wake**:
@@ -55,8 +55,30 @@ The weekday and clock time when the plan's weekly usage limit resets. It is the 
 _Avoid_: Week end, weekly limit
 
 **Status panel**:
-The area at the top of the app that shows the current Window, the next Window and the time left until the Weekly reset.
-_Avoid_: Dashboard, header, panel
+The area at the top of the app that shows the current Window, the next Window and the time left until the Weekly reset. Its title in the app window is `SESSIONS`, but the term is Status panel.
+_Avoid_: Dashboard, header, panel, sessions box
+
+## The app window
+
+**Schedule**:
+The list in the app window of the Entries that are Waiting or Running, in Start time order. Its title is `SCHEDULE`.
+_Avoid_: Queue, list, up next
+
+**Log**:
+The list in the app window of the finished Entries, newest first. Its title is `LOG`. It is shown as soon as at least one Entry is finished. It is not the log file.
+_Avoid_: History, finished list
+
+**Log file**:
+The file on disk with one line per event. It is never changed by Remove or Clear.
+_Avoid_: Log (say Log file when the file is meant)
+
+**Clear**:
+The button in the Log that removes all finished Entries at once. The Log file and the output files stay.
+_Avoid_: Reset, delete all
+
+**Entry details**:
+The read-only view of one Entry that opens under its row in the Schedule or the Log. It is the same component as "+ Add", shows the Entry's values, status, Note, Warning and a link to the full output, and has Stop or Remove. It has no Edit.
+_Avoid_: Edit form, popup, detail view
 
 ## Entry statuses
 

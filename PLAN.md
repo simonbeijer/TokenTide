@@ -2,15 +2,24 @@
 
 Nov 14, 2026 · @Simpa
 
-**Status:** locked on Nov 15, 2026. The plan changes only when the user has decided it.
+**Status:** locked on Nov 15, 2026. Changed on Nov 19, 2026, by the user's decisions on the UI redesign. The plan changes only when the user has decided it.
 
-Capitalised terms such as Entry, Run and Window are defined in `GLOSSARY.md`.
+Capitalised terms such as Entry, Run and Window are defined in `GLOSSARY.md`. The look is described in `docs/design/DESIGN_HANDOFF.md`, with the screens in `docs/design/`. This plan decides function; the handoff decides the look.
 
 ## MVP: what gets built now
 
-The MVP is a macOS menu bar app. The Status panel is at the top. Below it are "+ Add" and a single list. The user adds Entries with "+ Add", and each Entry starts Claude at a chosen time.
+The MVP is a macOS menu bar app. The user adds Entries with "+ Add", and each Entry starts Claude at a chosen time.
 
-There are two kinds of Entry. They share one list but are different features.
+The app window shows, from the top:
+
+1. A header with `TOKENTIDE` and the day and time.
+2. The Status panel, titled `SESSIONS`.
+3. The Schedule, titled `SCHEDULE`: the Waiting and Running Entries.
+4. "+ Add". The add form opens directly under it.
+5. The Log, titled `LOG`: the finished Entries. It is shown as soon as at least one Entry is finished.
+6. A small "Claude path" button at the bottom right.
+
+There are two kinds of Entry. They share the Schedule and the Log but are different features.
 
 |  | Wake | Run |
 | --- | --- | --- |
@@ -29,22 +38,33 @@ There are two kinds of Entry. They share one list but are different features.
 2. For a Wake: tick Retry to keep trying until it works.
 3. For a Run: choose Project, permission mode and model. Write the prompt. A Hard stop is optional, and the field is empty by default.
 4. Choose the Start time: Now or a clock time. A clock time means the next time the clock shows it, within 24 hours. No date is chosen.
-5. The Entry lands in the list with status Waiting.
+5. The Entry lands in the Schedule with status Waiting.
 
-### Status panel
-
-The Status panel shows the Windows. It is there first of all for the user to look at.
+### Schedule, Log and Entry details
 
 | Part | What it shows |
 | --- | --- |
-| Bar 1: current Window | A bar that fills, with the time left, for example "ends in 2 h". |
-| Bar 2: next Window | When the next Window can start, for example "in 2 h". |
-| Weekly time | The time left until the Weekly reset. |
+| Schedule | The Waiting and Running Entries in Start time order. A row shows the time, the name (the Project folder's name, or "Wake") and the start of the prompt. Nothing else: no status, no tags, no icons. |
+| Log | The finished Entries, newest first. A row shows when the Entry finished, the name and "> " followed by the last line from Claude, as in the design. |
+| Entry details | A click on a row opens the Entry details directly under the row. It is the same component as "+ Add", in read mode. It shows the Entry's values, its status, Note and Warning, and a link to the file with the full output. It has Stop when the Entry is Running and can be stopped, and Remove otherwise. An Entry cannot be edited. |
+| Clear | A button in the Log. It removes all finished Entries. The log file on disk does not change. |
 
-The user types in two values:
+### Status panel
 
-- **Window end:** a clock time, when the current Window ends.
+The Status panel shows the Windows. It is there first of all for the user to look at. Its title in the app window is `SESSIONS`.
+
+| Part | What it shows |
+| --- | --- |
+| Bar 1: current Window | The span, for example 10:00–15:00, a bar that fills, and the time left, for example "2h 10m left". |
+| Bar 2: next Window | The span, an empty bar, and when the next Window can start, for example "in 2h 10m". It is calculated from the Window end. |
+| Weekly reset | The weekday and clock time, and the time left, for example "in 4 days". No bar. |
+
+The user types in two values. They are the only fields in the Status panel:
+
+- **Window end:** a clock time, when the current Window ends. It is optional.
 - **Weekly reset:** a weekday and a clock time. It repeats every week.
+
+The fields are shown in place of the bars while the Weekly reset is not set. A click on the Status panel shows them again, filled in, so the user can type over them.
 
 The app recalculates the Window when a Wake or a Run gets an answer from Claude after the Window end, or when no Window end is set. The new Window counts from the start of that Attempt. Claude rounds the start of a Window down to the nearest 10 minutes, so a Wake at 10:01 gives a Window from 10:00 to 15:00.
 
@@ -62,14 +82,14 @@ The app only shows the Weekly reset. No rule uses it.
 | Wake does not wait | A Wake is sent at its Start time, even while a Run is Running. |
 | Retry | A Wake has a Retry checkbox. Ticked: the app makes an Attempt once a minute until one succeeds or the user presses Stop, and the Wake is Running meanwhile. Empty: the app makes a single Attempt, and the Wake gets Failed if it fails. An Attempt with no answer after 2 minutes counts as failed. Once Claude has answered, the Window is running and nothing more is needed. |
 | Wake inside a Window | A Wake whose Start time is at or before the Window end starts no new Window. The app shows a warning on the Entry. It does not block the Wake or change its time, because the Window end is typed by hand and can be old or wrong. Such a Wake does not recalculate the Window. The exception is a Wake with Retry whose successful Attempt comes after the Window end: it recalculates the Window. The time of the successful Attempt decides. |
-| Once | Each Entry applies once. Nothing repeats daily. Finished Entries stay in the list until the user removes them. A Waiting Entry can be removed but not edited. |
+| Once | Each Entry applies once. Nothing repeats daily. A finished Entry moves from the Schedule to the Log and stays there until the user removes it or presses Clear. A Waiting Entry can be removed but not edited. |
 | Missed Start time | An Entry that is more than 5 minutes late because the computer slept or the app was closed does not start. It gets Failed with the text "missed start time". A Run that waited for its turn in the queue does not count as late. A Wake with Retry is the exception: it starts trying as soon as the computer is awake. |
 | Limit reached | The Run ends with status Limit reached. It does not continue on its own in the MVP. Runs behind it in the queue start at their Start time as usual and may get Limit reached themselves. The app does not pause the queue. |
-| Stop | Every Run has a stop button, and so has a Wake with Retry. A Run can also have a Hard stop. When the Hard stop passes, a Running Run is stopped, and a Run that is still Waiting never starts. Both get Stopped. A Run without a Hard stop has no stop time. |
+| Stop | Every Running Run has a stop button in its Entry details, and so has a Running Wake with Retry. A Run can also have a Hard stop. When the Hard stop passes, a Running Run is stopped, and a Run that is still Waiting never starts. Both get Stopped. A Run without a Hard stop has no stop time. |
 | App quits | On Quit the app asks first and then stops the Running Run, which gets Stopped. After a crash, Entries still marked Running get Failed at the next start. Nothing restarts on its own. |
 | Status | Waiting, Running, Done, Limit reached, Stopped, Failed. |
 | Status in three cases | Denied actions with exit code 0 give Done, with the number of denied actions on the log line. A stop caused by login gives Failed with the text "not logged in". A Hard stop gives Stopped with the text "hard stop". |
-| Log | One line per event: time, Project, status, session id and the last line from Claude. The full output of every Run is also saved in its own file. |
+| Log file | One line per event on disk: time, Project, status, session id and the last line from Claude. The full output of every Run is also saved in its own file. The Log in the app window shows the finished Entries, not the log file. Clear and Remove never change the log file or the output files. |
 | Least privilege | Claude gets only the access an Entry needs, as far as possible. A Wake can only send one character and get an answer: no tools, no skills and no MCP servers. MCP servers are off in Runs too. Runs get no other limits in the MVP, see Later. |
 | Awake | The computer is kept awake as long as an Entry is Waiting or Running. A charger and an open lid are required. |
 | Menu bar | The app stays in the menu bar when the app window is closed. |
@@ -110,6 +130,8 @@ The app is built in five vertical slices. Each slice works from the UI to a star
 
 Wake is built first. It is the smallest and uses the same start of Claude as the Runs.
 
+After the five slices, the UI is redesigned after `docs/design/`: the Status panel, the Schedule, the add form, the Entry details, the Log and the "Claude path" button. The add form also gets the rows the design does not show: Hard stop for a Run and Retry for a Wake.
+
 ## Later
 
 This is not part of the MVP.
@@ -131,7 +153,7 @@ The user handles three things, and three risks are known.
 | --- | --- |
 | Weekly reset | The user keeps track. The Status panel shows the time left once the user has typed it in. The app does nothing else with it. |
 | Login | The user makes sure Claude Code is logged in. The app warns when a Run is stopped by login: the Entry gets Failed with the text "not logged in". |
-| Design | The UI is drawn separately in Claude Design. |
+| Design | The UI is drawn separately in Claude Design. The result is in `docs/design/`. Where the design and this plan differ, this plan decides. |
 
 ### Known risks
 
@@ -158,7 +180,7 @@ The app is built with Electron, React, TypeScript and Vite, with Vitest for test
 | Stop | The stop button sends SIGINT (interrupt) and then SIGTERM (terminate). |
 | Clock | The list is compared with the computer's clock every 30 seconds. A long timer stops when the computer sleeps. |
 | Window maths | A Window starts at the time of its first message, rounded down to 10 minutes. The Window end is 5 hours later. |
-| Path | The app tries `~/.local/bin/claude` first and otherwise asks the login shell. It saves the link, not the version folder the link points to, because that folder changes with every update. The path can be changed in the app. |
+| Path | The app tries `~/.local/bin/claude` first and otherwise asks the login shell. It saves the link, not the version folder the link points to, because that folder changes with every update. The path can be changed with the small "Claude path" button at the bottom right of the app window. A larger box is shown only when Claude is not found. |
 | PATH | The app passes the login shell's PATH on to Claude. An app started from Finder does not get the terminal's PATH. |
 | Packaging | The app is built as `TokenTide.app` and can be started from Finder. The path and PATH handling is checked in the built app. |
 | Awake | Electron `powerSaveBlocker`. No terminal and no caffeinate are needed. |
