@@ -42,16 +42,16 @@ export function ClaudeSetting({ claude, onChoosePath }: Props) {
           />
           <div className="claude-actions">
             {claude.chosen && (
-              <button type="button" onClick={() => choose('')}>
+              <button type="button" className="btn" onClick={() => choose('')}>
                 Find automatically
               </button>
             )}
             {editing && (
-              <button type="button" onClick={() => setEditing(false)}>
+              <button type="button" className="btn" onClick={() => setEditing(false)}>
                 Cancel
               </button>
             )}
-            <button type="submit" disabled={draft.trim() === ''}>
+            <button type="submit" className="btn-primary" disabled={draft.trim() === ''}>
               Save
             </button>
           </div>
@@ -59,7 +59,7 @@ export function ClaudeSetting({ claude, onChoosePath }: Props) {
       ) : (
         <button
           type="button"
-          className="claude-change"
+          className="btn claude-change"
           onClick={() => {
             setDraft(claude.path ?? '')
             setEditing(true)

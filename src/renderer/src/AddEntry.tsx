@@ -53,7 +53,7 @@ export function AddEntry({ onAddWake, onAddRun }: Props) {
 
   if (!open) {
     return (
-      <button type="button" className="add-button" onClick={() => setOpen(true)}>
+      <button type="button" className="btn add-button" onClick={() => setOpen(true)}>
         + Add
       </button>
     )
@@ -104,7 +104,7 @@ export function AddEntry({ onAddWake, onAddRun }: Props) {
                   </option>
                 ))}
               </select>
-              <button type="button" onClick={() => void chooseProject()}>
+              <button type="button" className="btn" onClick={() => void chooseProject()}>
                 New…
               </button>
             </span>
@@ -171,10 +171,10 @@ export function AddEntry({ onAddWake, onAddRun }: Props) {
         </label>
       </fieldset>
       <div className="add-actions">
-        <button type="button" onClick={close}>
+        <button type="button" className="btn" onClick={close}>
           Cancel
         </button>
-        <button type="submit" disabled={!ready}>
+        <button type="submit" className="btn-primary" disabled={!ready}>
           Add
         </button>
       </div>

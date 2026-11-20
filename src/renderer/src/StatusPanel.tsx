@@ -4,6 +4,7 @@ import { formatClock } from '../../shared/clock'
 import { durationLabel } from '../../shared/durationLabel'
 import { nextWeeklyReset, type WeeklyReset } from '../../shared/weeklyReset'
 import { windowStatus } from '../../shared/windowStatus'
+import { Box } from './Box'
 
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 // The list starts on Monday; the values stay as in `Date.getDay`.
@@ -51,7 +52,7 @@ export function StatusPanel({ now }: Props) {
   const nextReset = nextResetOf(values.weeklyReset, now)
 
   return (
-    <section className="status-panel" aria-label="Status panel">
+    <Box title="Sessions" className="status-panel" label="Status panel">
       <div className="status-row">
         <span className="status-label">Current Window</span>
         {windows.current ? (
@@ -93,7 +94,7 @@ export function StatusPanel({ now }: Props) {
             onChange={(event) => setWindowEndDraft(event.target.value)}
           />
         </label>
-        <button type="submit" disabled={windowEndDraft === ''}>
+        <button type="submit" className="btn" disabled={windowEndDraft === ''}>
           Set
         </button>
       </form>
@@ -125,10 +126,10 @@ export function StatusPanel({ now }: Props) {
             onChange={(event) => setResetClockDraft(event.target.value)}
           />
         </label>
-        <button type="submit" disabled={resetClockDraft === ''}>
+        <button type="submit" className="btn" disabled={resetClockDraft === ''}>
           Set
         </button>
       </form>
-    </section>
+    </Box>
   )
 }

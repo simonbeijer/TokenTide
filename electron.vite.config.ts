@@ -5,6 +5,8 @@ export default defineConfig({
   main: {},
   preload: {},
   renderer: {
-    plugins: [react()]
+    plugins: [react()],
+    // Every font file stays a file of its own: the Content-Security-Policy blocks fonts inlined as data: URLs.
+    build: { assetsInlineLimit: 0 }
   }
 })

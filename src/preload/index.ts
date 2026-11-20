@@ -31,7 +31,8 @@ const api: TokenTideApi = {
     return () => ipcRenderer.removeListener(channels.statusValuesChanged, handler)
   },
   setWindowEnd: (clock) => ipcRenderer.invoke(channels.setWindowEnd, clock),
-  setWeeklyReset: (reset) => ipcRenderer.invoke(channels.setWeeklyReset, reset)
+  setWeeklyReset: (reset) => ipcRenderer.invoke(channels.setWeeklyReset, reset),
+  fitHeight: (height) => ipcRenderer.send(channels.fitHeight, height)
 }
 
 contextBridge.exposeInMainWorld('tokentide', api)

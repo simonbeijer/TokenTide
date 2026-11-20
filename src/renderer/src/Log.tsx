@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { LogLine } from '../../shared/log'
+import { Box } from './Box'
 import { statusClass } from './statusClass'
 
 const twoDigits = (value: number) => String(value).padStart(2, '0')
@@ -30,8 +31,7 @@ export function Log() {
   }, [])
 
   return (
-    <section className="log" aria-label="Log">
-      <h2 className="log-title">Log</h2>
+    <Box title="Log" list className="log">
       <ol className="log-lines">
         {lines
           .map((line, index) => (
@@ -47,6 +47,6 @@ export function Log() {
           ))
           .reverse()}
       </ol>
-    </section>
+    </Box>
   )
 }

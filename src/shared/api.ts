@@ -34,6 +34,8 @@ export interface TokenTideApi {
   /** Sets the Window end to the next time the clock shows `clock` ("HH:MM"). */
   setWindowEnd(clock: string): Promise<StatusValues>
   setWeeklyReset(reset: WeeklyReset): Promise<StatusValues>
+  /** Makes the app window as tall as its content, which is `height` CSS pixels. */
+  fitHeight(height: number): void
 }
 
 export const channels = {
@@ -52,5 +54,6 @@ export const channels = {
   getStatusValues: 'status:get',
   statusValuesChanged: 'status:changed',
   setWindowEnd: 'status:set-window-end',
-  setWeeklyReset: 'status:set-weekly-reset'
+  setWeeklyReset: 'status:set-weekly-reset',
+  fitHeight: 'window:fit-height'
 } as const

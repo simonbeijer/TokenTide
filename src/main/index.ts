@@ -1,6 +1,6 @@
 import { homedir, userInfo } from 'node:os'
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, powerMonitor, powerSaveBlocker, Tray } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, powerMonitor, powerSaveBlocker, screen, Tray } from 'electron'
 import { channels, type StatusValues } from '../shared/api'
 import type { ClaudeLocation } from '../shared/claude'
 import type { RunOptions, StartChoice, WakeOptions } from '../shared/entry'
@@ -97,10 +97,20 @@ function showAppWindow() {
   app.focus({ steal: true })
 }
 
+/** The app window's width from the design. Its height follows the content. */
+const appWindowWidth = 560
+
 function createAppWindow(): BrowserWindow {
+  // Frameless: the header is the drag area, and Cmd+W in Electron's default app menu closes the window.
   const created = new BrowserWindow({
-    width: 420,
-    height: 600,
+    width: appWindowWidth,
+    height: 400,
+    useContentSize: true,
+    resizable: false,
+    frame: false,
+    roundedCorners: false,
+    transparent: false,
+    backgroundColor: '#1E1E1E',
     title: 'TokenTide',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -209,6 +219,13 @@ ipcMain.handle(channels.setClaudePath, async (_event, path: string) => {
   return locate()
 })
 
+ipcMain.on(channels.fitHeight, (event, height: unknown) => {
+  const fitted = BrowserWindow.fromWebContents(event.sender)
+  if (!fitted || typeof height !== 'number' || !Number.isFinite(height) || height <= 0) return
+  // Never taller than the screen; the content scrolls instead.
+  const { height: screenHeight } = screen.getDisplayMatching(fitted.getBounds()).workArea
+  fitted.setContentSize(appWindowWidth, Math.min(Math.ceil(height), screenHeight))
+})
 ipcMain.handle(channels.getStatusValues, () => statusValues())
 ipcMain.handle(channels.setWindowEnd, (_event, clock: string) => {
   settings.save({ ...settings.load(), windowEnd: windowEndFrom(clock, new Date()).toISOString() })
