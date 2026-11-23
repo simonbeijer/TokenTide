@@ -66,6 +66,13 @@ describe('entry list', () => {
     expect(attempt.calls).toBe(1)
   })
 
+  it('a Wake with Start time Now keeps when it was added, so its place in the Schedule does not move', () => {
+    const added = new Date('2026-11-21T12:10:00')
+    const entries = createEntryList({ runWakeAttempt: controlledAttempt().run, store: memoryStore(), now: () => added })
+
+    expect(entries.addWake('Now').addedAt).toBe(added.toISOString())
+  })
+
   it.each<AttemptOutcome>(['Done', 'Failed'])('the Wake becomes %s when its Attempt ends that way', async (outcome) => {
     const attempt = controlledAttempt()
     const entries = createEntryList({ runWakeAttempt: attempt.run, store: memoryStore() })
@@ -241,7 +248,7 @@ describe('entry list', () => {
 
       const after = createEntryList({ runWakeAttempt: controlledAttempt().run, store })
 
-      expect(after.list()).toEqual([{ id: entry.id, kind: 'Wake', startTime: 'Now', retry: false, status: 'Done' }])
+      expect(after.list()).toEqual([{ id: entry.id, kind: 'Wake', startTime: 'Now', retry: false, status: 'Done', addedAt: entry.addedAt }])
     })
 
     it('gives Failed to an Entry still marked Running at start, and does not start it again', () => {

@@ -359,22 +359,50 @@ a {
   gap: 8px;
 }
 
-.entry-list {
+.schedule-list {
   list-style: none;
-  margin: 0;
+  /* Cancels the first divider and the box padding, so the first row sits close to the title. */
+  margin: -9px 0 -5px;
   padding: 0;
 }
 
-.entry {
+.schedule-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line-soft);
+  gap: 16px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-l);
 }
 
-.entry-status {
-  margin-left: auto;
+.schedule-row .time {
+  width: 44px;
+  color: var(--dim);
+}
+
+.schedule-row .name {
+  width: 120px;
+  color: var(--text);
+}
+
+.schedule-row .prompt {
+  flex: 1;
+  min-width: 0;
+  color: var(--dim);
+}
+
+.schedule-row .name,
+.schedule-row .prompt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.schedule-empty {
+  margin: 0;
+  padding: 8px 0;
+  font-size: var(--fs-m);
+  color: var(--dim);
 }
 
 .status-done {
@@ -391,26 +419,6 @@ a {
 
 .status-stopped {
   color: var(--dim);
-}
-
-.entry-retry,
-.entry-hard-stop,
-.entry-run {
-  color: var(--dim);
-}
-
-.entry-run {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.entry-note {
-  color: var(--dim);
-}
-
-.entry-warning {
-  color: darkorange;
 }
 
 .log-lines {

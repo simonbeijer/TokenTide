@@ -5,7 +5,8 @@ import type { AttemptReport } from './attemptOutcome'
 import type { EntryStore } from './entryStore'
 import { hardStopAfter, hardStopPassed } from './hardStop'
 import { isMissed } from './lateness'
-import { runQueue, startTimeOf } from './runQueue'
+import { startTimeOf } from '../shared/startTimeOrder'
+import { runQueue } from './runQueue'
 import { nextOccurrence } from './startTime'
 import { startsInsideWindow, windowEndAfterAnswer } from './windowEnd'
 
@@ -240,8 +241,8 @@ export function createEntryList({
       startTime,
       status: 'Waiting',
       ...fields,
-      // A Run with Start time Now may have to wait for its turn, and its place in the queue needs a time.
-      ...(choice === 'Now' && fields.kind === 'Run' && { addedAt: startAt.toISOString() }),
+      // An Entry with Start time Now needs a time for its place in the Schedule, and a Run also for its place in the queue.
+      ...(choice === 'Now' && { addedAt: startAt.toISOString() }),
       ...(hardStop && { hardStopAt: hardStopAfter(hardStop, startAt).toISOString() })
     })
     entries = [...entries, entry]

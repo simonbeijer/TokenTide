@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Entry } from '../shared/entry'
-import { runQueue, startTimeOf } from './runQueue'
+import { startTimeOf } from '../shared/startTimeOrder'
+import { runQueue } from './runQueue'
 
 const now = new Date('2026-11-16T05:00:00')
 
