@@ -217,21 +217,6 @@ input[type='radio']:checked {
   box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 9px var(--green);
 }
 
-progress {
-  appearance: none;
-  height: 8px;
-  border: 0;
-  background: var(--track);
-}
-
-progress::-webkit-progress-bar {
-  background: var(--track);
-}
-
-progress::-webkit-progress-value {
-  background: var(--green);
-}
-
 fieldset {
   border: 1px solid var(--line);
 }
@@ -240,35 +225,98 @@ a {
   color: var(--green);
 }
 
-.status-row {
+/* Status panel: name on the left, bar in the middle, value on the right, as on Claude's usage page. */
+
+.session-rows {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 14px;
+  cursor: pointer;
 }
 
-.status-label {
-  width: 110px;
+.session-rows:focus-visible {
+  outline: 1px solid var(--green);
+  outline-offset: 4px;
+}
+
+.session-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 18px;
+}
+
+.session-name {
+  font-size: var(--fs-l);
+  color: var(--text);
+  margin: 0;
+}
+
+.session-sub {
+  font-size: var(--fs-m);
+  color: var(--dim);
+  margin: 3px 0 0;
+}
+
+.session-right {
+  font-size: var(--fs-m);
+  color: var(--dim);
+  margin: 0;
+  text-align: right;
+}
+
+/* Pixel bar: green fill cut into thin blocks, the empty part a faint green dot grid. */
+.bar {
+  height: 10px;
+  display: flex;
+  background-color: var(--track);
+  background-image: radial-gradient(rgba(63, 212, 106, 0.35) 0.7px, transparent 0.9px);
+  background-size: 3px 3px;
+}
+
+.bar-fill {
+  height: 10px;
+  background-color: var(--green);
+  background-image: repeating-linear-gradient(90deg, transparent 0 3px, rgba(30, 30, 30, 0.55) 3px 4px);
+}
+
+/* Status panel without a Weekly reset: the same box, with a form in place of the rows. */
+
+.session-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.session-intro {
+  margin: 0;
+  font-size: var(--fs-m);
   color: var(--dim);
 }
 
-.window-bar {
-  flex: 1;
+.session-field {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  font-size: var(--fs-l);
+  color: var(--text);
 }
 
-.status-value {
-  margin-left: auto;
+.session-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.status-none {
+.session-hint {
+  font-size: var(--fs-m);
   color: var(--dim);
 }
 
-.status-form {
+.session-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
+  justify-content: flex-end;
 }
 
 .add-button {

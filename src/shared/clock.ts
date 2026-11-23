@@ -13,3 +13,6 @@ const twoDigits = (value: number) => String(value).padStart(2, '0')
 export function formatClock(at: Date): string {
   return `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`
 }
+
+/** Short weekday names, indexed as in `Date.getDay`, so 0 is Sunday. */
+export const shortWeekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
