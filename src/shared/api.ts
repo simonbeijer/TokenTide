@@ -1,6 +1,5 @@
 import type { ClaudeLocation } from './claude'
 import type { Entry, RunOptions, StartChoice, WakeOptions } from './entry'
-import type { LogLine } from './log'
 import type { WeeklyReset } from './weeklyReset'
 
 /** The two values the user types into the Status panel. */
@@ -22,9 +21,9 @@ export interface TokenTideApi {
   stopEntry(id: string): Promise<void>
   /** Removes an Entry that is not Running. A Running Entry is left as it is. */
   removeEntry(id: string): Promise<void>
+  /** Clear: removes every finished Entry. The Log file and the output files stay. */
+  clear(): Promise<void>
   onEntriesChanged(listener: (entries: Entry[]) => void): () => void
-  listLog(): Promise<LogLine[]>
-  onLogLine(listener: (line: LogLine) => void): () => void
   getClaude(): Promise<ClaudeLocation>
   /** Sets the path to Claude. An empty path lets the app find Claude by itself again. */
   setClaudePath(path: string): Promise<ClaudeLocation>
@@ -46,9 +45,8 @@ export const channels = {
   chooseProject: 'projects:choose',
   stopEntry: 'entries:stop',
   removeEntry: 'entries:remove',
+  clear: 'entries:clear',
   entriesChanged: 'entries:changed',
-  listLog: 'log:list',
-  logLine: 'log:line',
   getClaude: 'claude:get',
   setClaudePath: 'claude:set-path',
   getStatusValues: 'status:get',

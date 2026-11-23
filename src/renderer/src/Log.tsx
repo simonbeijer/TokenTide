@@ -1,52 +1,35 @@
-import { useEffect, useState } from 'react'
-import type { LogLine } from '../../shared/log'
+import { formatClock } from '../../shared/clock'
+import type { Entry } from '../../shared/entry'
+import { finishTimeOf, logEntries, logText } from '../../shared/logEntries'
 import { Box } from './Box'
-import { statusClass } from './statusClass'
+import { entryName } from './entryName'
 
-const twoDigits = (value: number) => String(value).padStart(2, '0')
+const formatTime = (at: Date | undefined) => (at ? formatClock(at) : '')
 
-function timeLabel(time: string): string {
-  const at = new Date(time)
-  const date = `${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`
-  return `${date} ${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}:${twoDigits(at.getSeconds())}`
+interface Props {
+  /** All Entries. The Log picks the finished ones. */
+  entries: Entry[]
+  onClear: () => void
 }
 
-/** The log: one line per event, newest first. */
-export function Log() {
-  const [lines, setLines] = useState<LogLine[]>([])
-
-  useEffect(() => {
-    let added: LogLine[] = []
-    let loaded = false
-    const stop = window.tokentide.onLogLine((line) => {
-      if (loaded) setLines((current) => [...current, line])
-      else added = [...added, line]
-    })
-    // A line that arrives while the file is being read is kept until the read is done.
-    void window.tokentide.listLog().then((saved) => {
-      loaded = true
-      setLines([...saved, ...added])
-    })
-    return stop
-  }, [])
-
+/** The finished Entries, newest first: finish time, name, and the Note or else Claude's last line. Hidden while none is finished. */
+export function Log({ entries, onClear }: Props) {
+  const finished = logEntries(entries)
+  if (finished.length === 0) return null
   return (
     <Box title="Log" list className="log">
-      <ol className="log-lines">
-        {lines
-          .map((line, index) => (
-            <li key={index} className="log-line">
-              <span className="log-time">{timeLabel(line.time)}</span>
-              <span className="log-project">{line.project ?? ''}</span>
-              <span className={`log-status ${statusClass(line.status)}`}>{line.status}</span>
-              <span className="log-session">{line.sessionId ?? ''}</span>
-              {line.deniedActions !== undefined && <span className="log-denied">{line.deniedActions} denied</span>}
-              {line.note !== undefined && <span className="log-note">{line.note}</span>}
-              <span className="log-last-line">{line.lastLine ?? ''}</span>
-            </li>
-          ))
-          .reverse()}
-      </ol>
+      <ul className="schedule-list log-list">
+        {finished.map((entry) => (
+          <li key={entry.id} className="schedule-row log-row">
+            <span className="time">{formatTime(finishTimeOf(entry))}</span>
+            <span className="name">{entryName(entry)}</span>
+            <span className="prompt">&gt; {logText(entry)}</span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn log-clear" onClick={onClear}>
+        Clear
+      </button>
     </Box>
   )
 }

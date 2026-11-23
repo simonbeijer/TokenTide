@@ -3,9 +3,7 @@ import type { Entry } from '../../shared/entry'
 import { scheduleEntries } from '../../shared/schedule'
 import { startTimeOf } from '../../shared/startTimeOrder'
 import { Box } from './Box'
-
-/** The folder's own name, which is what the user knows a Project by. */
-const projectName = (folder: string) => folder.split('/').filter(Boolean).at(-1) ?? folder
+import { entryName } from './entryName'
 
 /** The Waiting and Running Entries: time, name and the start of the prompt. Nothing else. */
 interface Props {
@@ -25,7 +23,7 @@ export function Schedule({ entries, now }: Props) {
           {scheduled.map((entry) => (
             <li key={entry.id} className="schedule-row">
               <span className="time">{formatClock(startTimeOf(entry, now))}</span>
-              <span className="name">{entry.kind === 'Wake' ? 'Wake' : projectName(entry.run!.project)}</span>
+              <span className="name">{entryName(entry)}</span>
               <span className="prompt">{entry.run?.prompt.split('\n')[0] ?? ''}</span>
             </li>
           ))}

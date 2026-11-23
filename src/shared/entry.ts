@@ -44,6 +44,10 @@ export interface Entry {
   hardStopAt?: string
   /** When an Entry with Start time Now was added, as an ISO timestamp. It is due from then, also while a Run waits for its turn. */
   addedAt?: string
+  /** When the Entry got a finished status, as an ISO timestamp. Missing on Entries saved before it was kept. */
+  finishedAt?: string
+  /** The last line of Claude's answer in the Attempt that finished the Entry. */
+  lastLine?: string
 }
 
 /** What the user picks for a Wake in "+ Add", besides the Start time. */

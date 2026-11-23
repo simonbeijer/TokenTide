@@ -5,6 +5,7 @@ import type { AttemptReport } from './attemptOutcome'
 import type { EntryStore } from './entryStore'
 import { hardStopAfter, hardStopPassed } from './hardStop'
 import { isMissed } from './lateness'
+import { isFinished } from '../shared/logEntries'
 import { startTimeOf } from '../shared/startTimeOrder'
 import { runQueue } from './runQueue'
 import { nextOccurrence } from './startTime'
@@ -41,6 +42,12 @@ export const insideWindowWarning = 'starts inside the Window'
 
 type Listener = (entries: Entry[]) => void
 
+/** What an Entry keeps besides its status: why it got it, and Claude's last line. */
+interface StatusDetails {
+  note?: string
+  lastLine?: string
+}
+
 /** What a Running Entry needs in order to be stopped. */
 interface ActiveEntry {
   attempt?: AbortController
@@ -62,17 +69,18 @@ export function createEntryList({
 }: EntryListDeps) {
   // Nothing can be running at start, so an Entry still marked Running was cut off by a crash.
   // Entries saved before Retry existed have no `retry` field and get false.
+  const cutOffNote = 'cut off by a restart'
   const loaded = store.load()
   let entries: Entry[] = loaded.map((entry) => ({
     ...entry,
     retry: entry.retry ?? false,
-    status: entry.status === 'Running' ? 'Failed' : entry.status
+    ...(entry.status === 'Running' && { status: 'Failed', note: cutOffNote, finishedAt: now().toISOString() })
   }))
   store.save(entries)
   /** A Run's lines carry its Project. A Wake has none. */
   const logEvent = (entry: Entry, line: Omit<LogLine, 'time' | 'project'>) =>
     log({ time: now().toISOString(), ...(entry.run && { project: entry.run.project }), ...line })
-  for (const entry of loaded) if (entry.status === 'Running') logEvent(entry, { status: 'Failed', note: 'cut off by a restart' })
+  for (const entry of loaded) if (entry.status === 'Running') logEvent(entry, { status: 'Failed', note: cutOffNote })
   const listeners = new Set<Listener>()
   const active = new Map<string, ActiveEntry>()
   /** The Attempts whose Claude has not exited yet. Quit waits for them, so no Claude is left running. */
@@ -90,13 +98,25 @@ export function createEntryList({
     store.save(entries)
     listeners.forEach((listener) => listener(list()))
   }
-  const setStatus = (id: string, status: EntryStatus, note?: string) => {
-    entries = entries.map((entry) => (entry.id === id ? { ...entry, status, ...(note && { note }) } : entry))
+  const updateEntry = (id: string, changes: Partial<Entry>) => {
+    entries = entries.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry))
     saveAndNotify()
   }
-  const finish = (id: string, status: EntryStatus, note?: string) => {
+  /** A finished status also sets when the Entry finished, for its place in the Log. */
+  const setStatus = (id: string, status: EntryStatus, { note, lastLine }: StatusDetails = {}) => {
+    const finished = isFinished({ status })
+    updateEntry(id, { status, ...(note && { note }), ...(lastLine && { lastLine }), ...(finished && { finishedAt: now().toISOString() }) })
+  }
+  const finish = (id: string, status: EntryStatus, details?: StatusDetails) => {
     active.delete(id)
-    setStatus(id, status, note)
+    setStatus(id, status, details)
+  }
+  /**
+   * A stopped Entry is Stopped at once, but Claude gives its last line only when it has exited.
+   * The Entry may have been removed or cleared by then.
+   */
+  const keepLastLine = (id: string, lastLine: string | undefined) => {
+    if (lastLine && entries.some((entry) => entry.id === id)) updateEntry(id, { lastLine })
   }
 
   // Only a warning: the Window end is typed by hand and can be old or wrong.
@@ -144,7 +164,8 @@ export function createEntryList({
     if (outcome === 'Done') recalculateWindow(attemptStart)
     // Stopped while the Attempt was ending. An answer still wins, because the Window has started then.
     if (wake.stopped) {
-      if (outcome === 'Done') setStatus(id, 'Done')
+      if (outcome === 'Done') setStatus(id, 'Done', { lastLine: output.lastLine })
+      else keepLastLine(id, output.lastLine)
       logEvent(entry, outcome === 'Done' ? { status: 'Done', ...output } : { status: 'Stopped', ...output, ...wake.stopped })
       return
     }
@@ -154,7 +175,7 @@ export function createEntryList({
       wake.nextAttempt = setTimeout(() => track(makeAttempt(id, retry)), retryDelay)
       return
     }
-    finish(id, outcome, output.note)
+    finish(id, outcome, output)
   }
 
   /** A Run has one Attempt and no time limit: Claude does the work and exits by itself. */
@@ -173,10 +194,12 @@ export function createEntryList({
     }
     claudeWorkingOnRun = undefined
     const { outcome, ...output } = report
-    if (run.stopped) logEvent(entry, { status: 'Stopped', ...output, ...run.stopped })
-    else {
+    if (run.stopped) {
+      logEvent(entry, { status: 'Stopped', ...output, ...run.stopped })
+      keepLastLine(entry.id, output.lastLine)
+    } else {
       logEvent(entry, { status: outcome, ...output })
-      finish(entry.id, outcome, output.note)
+      finish(entry.id, outcome, output)
     }
     // Whatever status the Run got, the next Run gets its turn. Limit reached does not pause the queue.
     startNextRun()
@@ -191,7 +214,7 @@ export function createEntryList({
     activeEntry.attempt?.abort()
     // A running Attempt adds the Stopped line when it has ended; between Attempts there is none to do it.
     if (!activeEntry.attempt) logEvent(entryById(id), { status: 'Stopped', ...activeEntry.stopped })
-    finish(id, 'Stopped', note)
+    finish(id, 'Stopped', { note })
   }
 
   /**
@@ -204,7 +227,7 @@ export function createEntryList({
 
   const missStart = (entry: Entry) => {
     const note = 'missed start time'
-    setStatus(entry.id, 'Failed', note)
+    setStatus(entry.id, 'Failed', { note })
     logEvent(entry, { status: 'Failed', note })
   }
 
@@ -273,7 +296,7 @@ export function createEntryList({
         if (!entry.hardStopAt || !hardStopPassed(new Date(entry.hardStopAt), current)) continue
         if (entry.status === 'Running') stop(entry.id, hardStopNote)
         else if (entry.status === 'Waiting') {
-          setStatus(entry.id, 'Stopped', hardStopNote)
+          setStatus(entry.id, 'Stopped', { note: hardStopNote })
           logEvent(entry, { status: 'Stopped', note: hardStopNote })
         }
       }
@@ -315,6 +338,11 @@ export function createEntryList({
       if (!entry || entry.status === 'Running') return
       entries = entries.filter((candidate) => candidate.id !== id)
       waitedForTurn.delete(id)
+      saveAndNotify()
+    },
+    /** Clear: takes every finished Entry out of the list. The Log file and the output files stay. */
+    clear() {
+      entries = entries.filter((entry) => !isFinished(entry))
       saveAndNotify()
     }
   }

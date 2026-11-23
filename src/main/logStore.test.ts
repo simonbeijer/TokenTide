@@ -1,4 +1,4 @@
-import { appendFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,26 +20,11 @@ describe('log store', () => {
     await rm(folder, { recursive: true, force: true })
   })
 
-  it('reads an empty log when nothing has been written yet', () => {
-    expect(createLogStore(join(folder, 'missing', 'log.jsonl')).read()).toEqual([])
-  })
-
-  it('keeps the lines in order after a restart', () => {
+  it('adds one line per event at the end of the file, also after a restart', () => {
     const file = join(folder, 'data', 'log.jsonl')
-    const before = createLogStore(file)
-    before.append(done)
-    before.append(missed)
+    createLogStore(file).append(done)
+    createLogStore(file).append(missed)
 
-    expect(createLogStore(file).read()).toEqual([done, missed])
-  })
-
-  it('skips a line it cannot read and keeps the rest', () => {
-    const file = join(folder, 'log.jsonl')
-    const store = createLogStore(file)
-    store.append(done)
-    appendFileSync(file, '{ half a line\n')
-    store.append(missed)
-
-    expect(store.read()).toEqual([done, missed])
+    expect(readFileSync(file, 'utf8')).toBe(`${JSON.stringify(done)}\n${JSON.stringify(missed)}\n`)
   })
 })

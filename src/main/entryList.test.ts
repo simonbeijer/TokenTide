@@ -248,7 +248,9 @@ describe('entry list', () => {
 
       const after = createEntryList({ runWakeAttempt: controlledAttempt().run, store })
 
-      expect(after.list()).toEqual([{ id: entry.id, kind: 'Wake', startTime: 'Now', retry: false, status: 'Done', addedAt: entry.addedAt }])
+      expect(after.list()).toEqual([
+        { id: entry.id, kind: 'Wake', startTime: 'Now', retry: false, status: 'Done', addedAt: entry.addedAt, finishedAt: expect.any(String) }
+      ])
     })
 
     it('gives Failed to an Entry still marked Running at start, and does not start it again', () => {
@@ -261,7 +263,7 @@ describe('entry list', () => {
       const entries = createEntryList({ runWakeAttempt: attempt.run, store })
 
       expect(entries.list()).toEqual([
-        { id: 'cut-off', kind: 'Wake', startTime: 'Now', retry: true, status: 'Failed' },
+        { id: 'cut-off', kind: 'Wake', startTime: 'Now', retry: true, status: 'Failed', note: 'cut off by a restart', finishedAt: expect.any(String) },
         { id: 'finished', kind: 'Wake', startTime: 'Now', retry: false, status: 'Done' }
       ])
       expect(store.saved.map((entry) => entry.status)).toEqual(['Failed', 'Done'])
@@ -1572,5 +1574,135 @@ describe('remove', () => {
 
     expect(entries.list()).toEqual([])
     expect(lines).toEqual([expect.objectContaining({ status: 'Stopped' })])
+  })
+})
+
+describe('the Log', () => {
+  const options: RunOptions = { project: '/Users/me/dev/shop', prompt: 'Solve one issue', permissionMode: 'Auto', model: 'opus' }
+
+  it('a finished Run keeps when it finished and the last line from Claude, also after a restart', async () => {
+    const clock = fakeClock('2026-11-21T11:00:00')
+    const store = memoryStore()
+    let finish: (report: AttemptReport) => void = () => {}
+    const entries = createEntryList({
+      runWakeAttempt: async () => ({ outcome: 'Done' }),
+      runRunAttempt: () => new Promise((resolve) => (finish = resolve)),
+      store,
+      now: clock.now
+    })
+    const entry = entries.addRun('Now', options)
+    clock.set('2026-11-21T11:42:00')
+    finish({ outcome: 'Done', lastLine: 'All 14 tests pass' })
+    await flush()
+
+    const after = createEntryList({ runWakeAttempt: controlledAttempt().run, store })
+
+    expect(after.list()).toEqual([
+      expect.objectContaining({
+        id: entry.id,
+        status: 'Done',
+        finishedAt: new Date('2026-11-21T11:42:00').toISOString(),
+        lastLine: 'All 14 tests pass'
+      })
+    ])
+  })
+
+  it('a Wake keeps the last line of the Attempt that finished it', async () => {
+    const attempt = controlledAttempt()
+    const entries = createEntryList({ runWakeAttempt: attempt.run, store: memoryStore() })
+    entries.addWake('Now')
+    attempt.finish('Done', { lastLine: 'Hi' })
+    await flush()
+
+    expect(entries.list()[0]).toMatchObject({ status: 'Done', lastLine: 'Hi', finishedAt: expect.any(String) })
+  })
+
+  it('an Entry that misses its Start time keeps when that was found, with its Note', () => {
+    const clock = fakeClock('2026-11-16T03:00:00')
+    const entries = createEntryList({ runWakeAttempt: controlledAttempt().run, store: memoryStore(), now: clock.now })
+    entries.addWake({ clock: '04:00' })
+    clock.set('2026-11-16T09:00:00')
+    entries.checkClock()
+
+    expect(entries.list()[0]).toMatchObject({
+      status: 'Failed',
+      note: 'missed start time',
+      finishedAt: new Date('2026-11-16T09:00:00').toISOString()
+    })
+  })
+
+  it('a stopped Run keeps when it was stopped and the last line Claude gave before it exited', async () => {
+    const clock = fakeClock('2026-11-21T08:00:00')
+    let finish: (report: AttemptReport) => void = () => {}
+    const entries = createEntryList({
+      runWakeAttempt: async () => ({ outcome: 'Done' }),
+      runRunAttempt: () => new Promise((resolve) => (finish = resolve)),
+      store: memoryStore(),
+      now: clock.now
+    })
+    const entry = entries.addRun('Now', options)
+    clock.set('2026-11-21T08:51:00')
+    entries.stop(entry.id)
+    clock.set('2026-11-21T08:52:00')
+    finish({ outcome: 'Failed', lastLine: 'Interrupted' })
+    await flush()
+
+    expect(entries.list()[0]).toMatchObject({
+      status: 'Stopped',
+      finishedAt: new Date('2026-11-21T08:51:00').toISOString(),
+      lastLine: 'Interrupted'
+    })
+  })
+
+  it('an Entry cut off by a restart gets Failed with a Note and the time it was found', () => {
+    const store = memoryStore([{ id: 'cut-off', kind: 'Wake', startTime: 'Now', retry: false, status: 'Running' }])
+
+    const entries = createEntryList({ runWakeAttempt: controlledAttempt().run, store, now: () => new Date('2026-11-21T07:00:00') })
+
+    expect(entries.list()[0]).toMatchObject({
+      status: 'Failed',
+      note: 'cut off by a restart',
+      finishedAt: new Date('2026-11-21T07:00:00').toISOString()
+    })
+  })
+
+  it('loads a finished Entry saved without a finish time or last line as it was', () => {
+    const saved: Entry[] = [{ id: 'old', kind: 'Wake', startTime: 'Now', retry: false, status: 'Failed', note: 'missed start time' }]
+
+    const entries = createEntryList({ runWakeAttempt: controlledAttempt().run, store: memoryStore(saved) })
+
+    expect(entries.list()).toEqual(saved)
+  })
+
+  it('Clear removes every finished Entry and leaves the Waiting and Running ones, also after a restart', async () => {
+    const clock = fakeClock('2026-11-21T03:00:00')
+    const store = memoryStore()
+    const lines: LogLine[] = []
+    const runs: Array<(report: AttemptReport) => void> = []
+    const entries = createEntryList({
+      runWakeAttempt: async () => ({ outcome: 'Done' }),
+      runRunAttempt: () => new Promise((resolve) => runs.push(resolve)),
+      store,
+      now: clock.now,
+      log: (line) => lines.push(line)
+    })
+    entries.addWake('Now')
+    const done = entries.addRun('Now', options)
+    const running = entries.addRun('Now', options)
+    const waiting = entries.addWake({ clock: '04:00' })
+    await flush()
+    runs[0]({ outcome: 'Done' })
+    await flush()
+    const linesBefore = [...lines]
+
+    entries.clear()
+
+    expect(entries.list().map((entry) => [entry.id, entry.status])).toEqual([
+      [running.id, 'Running'],
+      [waiting.id, 'Waiting']
+    ])
+    expect(entries.list().some((entry) => entry.id === done.id)).toBe(false)
+    expect(lines).toEqual(linesBefore)
+    expect(store.saved.map((entry) => entry.id)).toEqual([running.id, waiting.id])
   })
 })

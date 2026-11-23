@@ -1,7 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { channels, type StatusValues, type TokenTideApi } from '../shared/api'
 import type { Entry } from '../shared/entry'
-import type { LogLine } from '../shared/log'
 
 const api: TokenTideApi = {
   listEntries: () => ipcRenderer.invoke(channels.listEntries),
@@ -11,16 +10,11 @@ const api: TokenTideApi = {
   chooseProject: () => ipcRenderer.invoke(channels.chooseProject),
   stopEntry: (id) => ipcRenderer.invoke(channels.stopEntry, id),
   removeEntry: (id) => ipcRenderer.invoke(channels.removeEntry, id),
+  clear: () => ipcRenderer.invoke(channels.clear),
   onEntriesChanged(listener) {
     const handler = (_event: IpcRendererEvent, entries: Entry[]) => listener(entries)
     ipcRenderer.on(channels.entriesChanged, handler)
     return () => ipcRenderer.removeListener(channels.entriesChanged, handler)
-  },
-  listLog: () => ipcRenderer.invoke(channels.listLog),
-  onLogLine(listener) {
-    const handler = (_event: IpcRendererEvent, line: LogLine) => listener(line)
-    ipcRenderer.on(channels.logLine, handler)
-    return () => ipcRenderer.removeListener(channels.logLine, handler)
   },
   getClaude: () => ipcRenderer.invoke(channels.getClaude),
   setClaudePath: (path) => ipcRenderer.invoke(channels.setClaudePath, path),

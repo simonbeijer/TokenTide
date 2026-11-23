@@ -64,10 +64,7 @@ const entries = createEntryList({
         })
       : { outcome: 'Failed' },
   store: createEntryStore(join(app.getPath('userData'), 'entries.json')),
-  log: (line) => {
-    logStore.append(line)
-    sendToAppWindows(channels.logLine, line)
-  },
+  log: (line) => logStore.append(line),
   windowEnd: {
     get: () => {
       const { windowEnd } = settings.load()
@@ -207,7 +204,7 @@ ipcMain.handle(channels.chooseProject, async (event) => {
 })
 ipcMain.handle(channels.stopEntry, (_event, id: string) => entries.stop(id))
 ipcMain.handle(channels.removeEntry, (_event, id: string) => entries.remove(id))
-ipcMain.handle(channels.listLog, () => logStore.read())
+ipcMain.handle(channels.clear, () => entries.clear())
 ipcMain.handle(channels.getClaude, async () => {
   await claudeReady
   return claude

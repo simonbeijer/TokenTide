@@ -54,7 +54,7 @@ export function App() {
         onAddWake={(start, options) => void window.tokentide.addWake(start, options)}
         onAddRun={(start, options) => void window.tokentide.addRun(start, options)}
       />
-      <Log />
+      <Log entries={entries} onClear={() => void window.tokentide.clear()} />
       {claude && (
         <ClaudeSetting claude={claude} onChoosePath={(path) => void window.tokentide.setClaudePath(path).then(setClaude)} />
       )}

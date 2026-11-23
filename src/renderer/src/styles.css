@@ -405,49 +405,14 @@ a {
   color: var(--dim);
 }
 
-.status-done {
-  color: var(--green);
+.log-row {
+  font-size: var(--fs-m);
 }
 
-.status-failed {
-  color: crimson;
-}
-
-.status-limit-reached {
-  color: darkorange;
-}
-
-.status-stopped {
-  color: var(--dim);
-}
-
-.log-lines {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: var(--fs-s);
-}
-
-.log-line {
-  display: flex;
-  gap: 8px;
-  padding: 2px 0;
-  white-space: nowrap;
-}
-
-.log-project,
-.log-session {
-  color: var(--dim);
-}
-
-.log-denied,
-.log-note {
-  font-weight: 700;
-}
-
-.log-last-line {
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* Clear sits under the rows, at the right, away from the rows themselves. */
+.log-clear {
+  align-self: flex-end;
+  margin-top: 14px;
 }
 
 .claude-missing {
