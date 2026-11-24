@@ -568,47 +568,38 @@ button.schedule-row[aria-expanded='true'] .name {
   margin-top: 14px;
 }
 
+/* Claude: the larger box when Claude is not found, otherwise the small "Claude path" button at the bottom right. */
+
 .claude-missing {
-  margin: 0;
-  padding: 8px;
-  background: color-mix(in srgb, #c0392b 15%, transparent);
+  border-color: #c0392b;
 }
 
-.claude-setting {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.claude-title {
+.claude-text {
   margin: 0;
   font-size: var(--fs-m);
-  font-weight: 700;
-  color: var(--dim);
 }
 
 .claude-path {
-  margin: 0;
-  font-size: var(--fs-m);
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .claude-source {
   color: var(--dim);
 }
 
-.claude-change {
-  align-self: flex-start;
-}
-
 .claude-form {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 14px;
 }
 
-.claude-actions {
+.claude-path-setting {
   display: flex;
-  gap: 8px;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--gap-section);
+}
+
+.claude-panel {
+  align-self: stretch;
 }

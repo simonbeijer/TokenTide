@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { ClaudeLocation } from '../../shared/claude'
+import { claudeNotFoundText, claudeSourceText } from '../../shared/claudeSetting'
+import { Box } from './Box'
 
 interface Props {
   claude: ClaudeLocation
@@ -7,67 +9,90 @@ interface Props {
   onChoosePath: (path: string) => void
 }
 
-/** Shows the path to Claude the app uses, and lets the user change it. */
-export function ClaudeSetting({ claude, onChoosePath }: Props) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState('')
-  const open = editing || !claude.found
+/** The larger box the app window shows, without a click, when Claude is not found. */
+export function ClaudeMissing({ claude, onChoosePath }: Props) {
+  return (
+    <Box title="Claude" className="claude-missing">
+      <p role="alert" className="claude-text">
+        {claudeNotFoundText(claude)}
+      </p>
+      <ClaudePathForm initial="" chosen={claude.chosen === true} onChoosePath={onChoosePath} />
+    </Box>
+  )
+}
 
-  const choose = (path: string) => {
-    onChoosePath(path)
-    setEditing(false)
-  }
+/** The small "Claude path" button at the bottom right, and when it is open, the path in use and the choices above it. */
+export function ClaudePathButton({ claude, onChoosePath }: Props) {
+  const [open, setOpen] = useState(false)
 
   return (
-    <section id="claude-setting" className="claude-setting" aria-label="Claude setting">
-      <h2 className="claude-title">Claude</h2>
-      <p className="claude-path">
-        {claude.path ?? 'Not found'}
-        {claude.found && <span className="claude-source">{claude.chosen ? ' (set by you)' : ' (found by the app)'}</span>}
-      </p>
-      {open ? (
-        <form
-          className="claude-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            choose(draft)
-          }}
-        >
-          <input
-            type="text"
-            aria-label="Path to Claude"
-            placeholder="/Users/you/.local/bin/claude"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+    <div className="claude-path-setting">
+      {open && (
+        <Box title="Claude path" className="claude-panel">
+          <p className="claude-text claude-path">
+            {claude.path} <span className="claude-source">({claudeSourceText(claude)})</span>
+          </p>
+          <ClaudePathForm
+            initial={claude.path ?? ''}
+            chosen={claude.chosen === true}
+            onChoosePath={(path) => {
+              onChoosePath(path)
+              setOpen(false)
+            }}
+            onCancel={() => setOpen(false)}
           />
-          <div className="claude-actions">
-            {claude.chosen && (
-              <button type="button" className="btn" onClick={() => choose('')}>
-                Find automatically
-              </button>
-            )}
-            {editing && (
-              <button type="button" className="btn" onClick={() => setEditing(false)}>
-                Cancel
-              </button>
-            )}
-            <button type="submit" className="btn-primary" disabled={draft.trim() === ''}>
-              Save
-            </button>
-          </div>
-        </form>
-      ) : (
-        <button
-          type="button"
-          className="btn claude-change"
-          onClick={() => {
-            setDraft(claude.path ?? '')
-            setEditing(true)
-          }}
-        >
-          Change
-        </button>
+        </Box>
       )}
-    </section>
+      <button type="button" className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Claude path
+      </button>
+    </div>
+  )
+}
+
+interface FormProps {
+  initial: string
+  /** Whether the user has set a path, so "Find automatically" can undo it. */
+  chosen: boolean
+  onChoosePath: (path: string) => void
+  /** Missing in the larger box, which stays until Claude is found. */
+  onCancel?: () => void
+}
+
+/** A field for the path, with Find automatically, Cancel and Save. Its value lives only while it is shown. */
+function ClaudePathForm({ initial, chosen, onChoosePath, onCancel }: FormProps) {
+  const [draft, setDraft] = useState(initial)
+
+  return (
+    <form
+      className="claude-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (draft.trim() !== '') onChoosePath(draft)
+      }}
+    >
+      <input
+        type="text"
+        aria-label="Path to Claude"
+        placeholder="/Users/you/.local/bin/claude"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+      />
+      <div className="form-actions">
+        {chosen && (
+          <button type="button" className="btn" onClick={() => onChoosePath('')}>
+            Find automatically
+          </button>
+        )}
+        {onCancel && (
+          <button type="button" className="btn" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+        <button type="submit" className="btn-primary" disabled={draft.trim() === ''}>
+          Save
+        </button>
+      </div>
+    </form>
   )
 }

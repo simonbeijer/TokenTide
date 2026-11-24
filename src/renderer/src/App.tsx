@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ClaudeLocation } from '../../shared/claude'
 import type { Entry } from '../../shared/entry'
 import { AddEntry } from './AddEntry'
-import { ClaudeSetting } from './ClaudeSetting'
+import { ClaudeMissing, ClaudePathButton } from './ClaudeSetting'
 import { EntryDetails } from './EntryDetails'
 import { Header } from './Header'
 import { Log } from './Log'
@@ -24,6 +24,7 @@ export function App() {
   useEffect(() => {
     void window.tokentide.getClaude().then(setClaude)
   }, [])
+  const chooseClaudePath = (path: string) => void window.tokentide.setClaudePath(path).then(setClaude)
 
   // Redraw on each whole minute, so the header clock turns over with the system clock, the Status panel counts down,
   // and "05:00 tomorrow" turns into "05:00" after midnight.
@@ -61,12 +62,7 @@ export function App() {
   return (
     <main className="app" ref={appRef}>
       <Header now={now} />
-      {claude && !claude.found && (
-        <p role="alert" className="claude-missing">
-          {claude.path ? `Claude was not found at ${claude.path}.` : 'Claude was not found.'}{' '}
-          <a href="#claude-setting">Set the path to Claude</a> in the Claude setting.
-        </p>
-      )}
+      {claude && !claude.found && <ClaudeMissing claude={claude} onChoosePath={chooseClaudePath} />}
       <StatusPanel now={now} />
       <Schedule
         entries={entries}
@@ -88,9 +84,7 @@ export function App() {
         onToggleEntry={toggleEntry}
         renderDetails={renderDetails}
       />
-      {claude && (
-        <ClaudeSetting claude={claude} onChoosePath={(path) => void window.tokentide.setClaudePath(path).then(setClaude)} />
-      )}
+      {claude?.found && <ClaudePathButton claude={claude} onChoosePath={chooseClaudePath} />}
     </main>
   )
 }
