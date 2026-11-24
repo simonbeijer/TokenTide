@@ -185,42 +185,6 @@ textarea {
   resize: none;
 }
 
-/* Square checkboxes and radios: green with a small square in the middle when checked, no check mark. */
-input[type='checkbox'],
-input[type='radio'] {
-  appearance: none;
-  margin: 0;
-  vertical-align: middle;
-  border: 1px solid var(--dim);
-  background: transparent;
-  cursor: pointer;
-}
-
-input[type='checkbox'] {
-  width: 14px;
-  height: 14px;
-}
-
-input[type='checkbox']:checked {
-  border-color: var(--green);
-  background: var(--green);
-  box-shadow: inset 0 0 0 3px var(--green), inset 0 0 0 9px var(--on-green);
-}
-
-input[type='radio'] {
-  width: 12px;
-  height: 12px;
-}
-
-input[type='radio']:checked {
-  border-color: var(--green);
-  box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 9px var(--green);
-}
-
-fieldset {
-  border: 1px solid var(--line);
-}
-
 a {
   color: var(--green);
 }
@@ -323,40 +287,201 @@ a {
   align-self: flex-start;
 }
 
-.add-form {
+/* The "+ Add" form, and the Entry details in read mode. */
+
+.entry-form form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
 }
 
-.add-form fieldset {
+.form-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
   margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.add-field {
+.form-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.form-row-top {
+  align-items: start;
+}
+
+.form-label {
+  font-size: var(--fs-m);
+  color: var(--dim);
+}
+
+.form-row-top .form-label {
+  padding-top: 8px;
+}
+
+.form-row > .controls {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.add-project {
-  display: flex;
-  gap: 8px;
-}
-
-.add-project select {
-  flex: 1;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
 }
 
-.add-field textarea {
-  font: inherit;
-  resize: vertical;
+.hint {
+  font-size: var(--fs-m);
+  color: var(--dim);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.add-actions {
+.select-project {
+  width: 220px;
+  min-width: 0;
+}
+
+.select-model {
+  width: 140px;
+}
+
+/* A select has no arrow of its own with appearance none, so it gets a small chevron. */
+select {
+  padding-right: 24px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%),
+    linear-gradient(135deg, var(--text) 50%, transparent 50%);
+  background-position: right 12px center, right 8px center;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+
+.form-actions {
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
+}
+
+/* Read mode: the values stay as easy to read as in the add form. */
+.form-rows:disabled select,
+.form-rows:disabled textarea,
+.form-rows:disabled input,
+.form-rows:disabled .check {
+  opacity: 1;
+  cursor: default;
+}
+
+/* Hidden from the eye, not from the keyboard or screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Checkbox and radio: a real input, hidden, and a square that shows its state. */
+
+.check {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-l);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.check-mark,
+.radio-mark {
+  flex: none;
+  box-sizing: border-box;
+  border: 1px solid var(--dim);
+  display: grid;
+  place-items: center;
+}
+
+.check-mark {
+  width: 14px;
+  height: 14px;
+}
+
+.radio-mark {
+  width: 12px;
+  height: 12px;
+}
+
+.check-mark::after,
+.radio-mark::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+}
+
+input:checked + .check-mark {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+input:checked + .check-mark::after {
+  background: var(--on-green);
+}
+
+input:checked + .radio-mark {
+  border-color: var(--green);
+}
+
+input:checked + .radio-mark::after {
+  background: var(--green);
+}
+
+input:focus-visible + .check-mark,
+input:focus-visible + .radio-mark,
+input:focus-visible + .segment-face {
+  outline: 1px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* Segmented control: buttons side by side, their borders overlapping. */
+
+.segmented {
+  display: flex;
+}
+
+.segment {
+  position: relative;
+  cursor: pointer;
+}
+
+.segment + .segment {
+  margin-left: -1px;
+}
+
+.segment-face {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  font-size: var(--fs-m);
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+input:checked + .segment-face {
+  background: var(--text);
+  color: var(--bg);
 }
 
 .schedule-list {
