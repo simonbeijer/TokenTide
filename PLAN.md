@@ -59,14 +59,14 @@ The Status panel shows the Windows. It is there first of all for the user to loo
 | Bar 2: next Window | The span, an empty bar, and when the next Window can start, for example "in 2h 10m". It is calculated from the Window end. |
 | Weekly reset | The weekday and clock time, and the time left, for example "in 4 days". No bar. |
 
-The user types in two values. They are the only fields in the Status panel:
+The app reads the Window end and the Weekly reset from Claude's output after each Wake or Run (the event rate_limit_event). The user can also type in two values. They are the only fields in the Status panel:
 
 - **Window end:** a clock time, when the current Window ends. It is optional.
 - **Weekly reset:** a weekday and a clock time. It repeats every week.
 
 The fields are shown in place of the bars while the Weekly reset is not set. A click on the Status panel shows them again, filled in, so the user can type over them.
 
-The app recalculates the Window when a Wake or a Run gets an answer from Claude after the Window end, or when no Window end is set. The new Window counts from the start of that Attempt. Claude rounds the start of a Window down to the nearest 10 minutes, so a Wake at 10:01 gives a Window from 10:00 to 15:00.
+The app recalculates the Window when a Wake or a Run gets an answer from Claude after the Window end, or when no Window end is set. The new Window counts from the start of that Attempt. Claude rounds the start of a Window down to the nearest 10 minutes, so a Wake at 10:01 gives a Window from 10:00 to 15:00. When Claude's output has the Window end, the app uses it instead of calculating it.
 
 An Entry that starts inside the known Window changes nothing. The user can always type over the value.
 
@@ -140,7 +140,6 @@ This is not part of the MVP.
 | --- | --- | --- |
 | Resume | v2 | When tokens run out, the app continues the same Run in the next Window, until Claude ends by itself. Technically: `--resume <session-id>`. |
 | Repeat | Later | The same prompt starts again until a clock time. The app cannot know when all issues are done, so that has to be solved first. |
-| Read the Window end automatically | Later | The app reads the Window end from Claude instead of the user typing it in. Needs a test, see Open. |
 | Least privilege for Runs | Later | Settings for what a Run may access. |
 | Push block | Later | A technical block so that Claude never pushes in an unattended Run. |
 | Last Start time | Later | The list stops starting new Runs after a clock time. That protects the day's Window. |
@@ -219,18 +218,15 @@ The rows with a link come from Anthropic's own pages. The last three do not, and
 | Claude Desktop has its own scheduled tasks. They do not know about the Windows and skip a task that collides. | [Claude Code: desktop scheduled tasks](https://code.claude.com/docs/en/desktop-scheduled-tasks) |
 | The start of a Window is rounded down to the nearest 10 minutes. First messages at 07:08, 20:03 and 00:25 gave Window ends at 12:00, 01:00 and 05:20. | The user's own session logs, October and November 2026. Not in Anthropic's documentation. |
 | In a session log, a reached limit is a message with `apiError: "usage_limit_reached"`. Its `rate_limit_info` holds `status`, `resetsAt` (the end time) and `rateLimitType` (`five_hour` or `seven_day`). | The user's own session logs. Not tested with `-p`. |
-| The event `rate_limit_event` exists in `stream-json` and carries status and end time. | Bug reports from users. Not in Anthropic's documentation. Not tested. |
+| The event `rate_limit_event` exists in `stream-json` and carries status and end time. | Bug reports from users. Not in Anthropic's documentation. Seen in the app's saved Run outputs. |
 
 ## Open
 
-Four things are to be tested. Nothing is left to decide.
+One thing is to be tested. Nothing is left to decide.
 
 | Question | Settled by |
 | --- | --- |
 | How does Limit reached show in the `stream-json` output? | Seen the first time a Run reaches the limit. The session logs show the fields, see Facts. The full output is saved, so it can be read afterwards. |
-| Does the output of an ordinary Wake contain the Window end? | Read the output after a Wake in slice 1. |
-| Does `--strict-mcp-config` also turn off the claude.ai connectors? | Read the output after a Wake in slice 1. |
-| Is the start of a Window rounded down to 10 minutes, as the logs show? | Compare the end time in Claude with the time of a Wake in slice 1. |
 
 ## Ways of working
 
