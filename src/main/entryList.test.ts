@@ -856,6 +856,34 @@ describe('Run', () => {
     expect(entries.list()).toEqual([expect.objectContaining({ id: entry.id, status: outcome })])
   })
 
+  it('a Run keeps the file its full output is saved in, while Running and once finished', async () => {
+    let finish: (report: AttemptReport) => void = () => {}
+    const entries = createEntryList({
+      runWakeAttempt: controlledAttempt().run,
+      runRunAttempt: (_entry, _signal, _onAnswer, onOutputFile) => {
+        onOutputFile('/runs/first.log')
+        return new Promise((resolve) => (finish = resolve))
+      },
+      store: memoryStore()
+    })
+    const entry = entries.addRun('Now', options)
+
+    expect(entries.list()).toEqual([expect.objectContaining({ id: entry.id, status: 'Running', outputFile: '/runs/first.log' })])
+    finish({ outcome: 'Done' })
+    await flush()
+    expect(entries.list()).toEqual([expect.objectContaining({ id: entry.id, status: 'Done', outputFile: '/runs/first.log' })])
+  })
+
+  it('a Run whose Claude was never started has no output file', async () => {
+    const { run, entries } = setup()
+    entries.addRun('Now', options)
+
+    run.finish('Failed')
+    await flush()
+
+    expect(entries.list()[0].outputFile).toBeUndefined()
+  })
+
   it('the Run is Failed when starting Claude throws', async () => {
     const entries = createEntryList({
       runWakeAttempt: controlledAttempt().run,

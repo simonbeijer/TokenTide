@@ -18,12 +18,23 @@ interface Props {
   onSubmit?: () => void
   /** The buttons at the bottom right, such as Cancel and Add. */
   actions?: ReactNode
+  /** Rows above the form rows, such as the status in the Entry details. */
+  children?: ReactNode
 }
 
 const modelLabel = (model: string) => model.charAt(0).toUpperCase() + model.slice(1)
 
 /** The rows of a Wake or a Run: the "+ Add" form, and the Entry details in read mode. */
-export function EntryForm({ values, onChange = () => {}, readOnly = false, projects = [], onNewProject, onSubmit, actions }: Props) {
+export function EntryForm({
+  values,
+  onChange = () => {},
+  readOnly = false,
+  projects = [],
+  onNewProject,
+  onSubmit,
+  actions,
+  children
+}: Props) {
   const id = useId()
   const set = (changes: Partial<EntryFormValues>) => onChange({ ...values, ...changes })
   const isRun = values.kind === 'Run'
@@ -38,6 +49,7 @@ export function EntryForm({ values, onChange = () => {}, readOnly = false, proje
           onSubmit?.()
         }}
       >
+        {children && <div className="form-rows">{children}</div>}
         <fieldset className="form-rows" disabled={readOnly}>
           <div className="form-row">
             <span className="form-label" id={`${id}-type`}>

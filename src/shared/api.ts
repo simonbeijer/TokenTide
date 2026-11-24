@@ -21,6 +21,8 @@ export interface TokenTideApi {
   stopEntry(id: string): Promise<void>
   /** Removes an Entry that is not Running. A Running Entry is left as it is. */
   removeEntry(id: string): Promise<void>
+  /** Opens the file with a Run's full output in the app the computer uses for it. Does nothing for an Entry without one. */
+  openOutput(id: string): Promise<void>
   /** Clear: removes every finished Entry. The Log file and the output files stay. */
   clear(): Promise<void>
   onEntriesChanged(listener: (entries: Entry[]) => void): () => void
@@ -45,6 +47,7 @@ export const channels = {
   chooseProject: 'projects:choose',
   stopEntry: 'entries:stop',
   removeEntry: 'entries:remove',
+  openOutput: 'entries:open-output',
   clear: 'entries:clear',
   entriesChanged: 'entries:changed',
   getClaude: 'claude:get',

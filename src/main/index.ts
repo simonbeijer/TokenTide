@@ -1,6 +1,6 @@
 import { homedir, userInfo } from 'node:os'
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, powerMonitor, powerSaveBlocker, screen, Tray } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, powerMonitor, powerSaveBlocker, screen, shell, Tray } from 'electron'
 import { channels, type StatusValues } from '../shared/api'
 import type { ClaudeLocation } from '../shared/claude'
 import type { RunOptions, StartChoice, WakeOptions } from '../shared/entry'
@@ -52,17 +52,14 @@ const entries = createEntryList({
   // Without a Claude to start, the Attempt fails at once; the Claude setting tells the user why.
   runWakeAttempt: async (signal) =>
     claude.path ? runWakeAttempt({ claudePath: claude.path, env: claudeEnv(), signal }) : { outcome: 'Failed' },
-  runRunAttempt: async (entry, signal, onAnswer) =>
-    claude.path && entry.run
-      ? runRunAttempt({
-          claudePath: claude.path,
-          run: entry.run,
-          outputFile: runOutputFile(entry.id),
-          env: claudeEnv(),
-          signal,
-          onAnswer
-        })
-      : { outcome: 'Failed' },
+  runRunAttempt: async (entry, signal, onAnswer, onOutputFile) => {
+    if (!claude.path || !entry.run) return { outcome: 'Failed' }
+    const outputFile = runOutputFile(entry.id)
+    const attempt = runRunAttempt({ claudePath: claude.path, run: entry.run, outputFile, env: claudeEnv(), signal, onAnswer })
+    // Starting the Attempt makes the file at once, so the Entry details can link to it while the Run works.
+    onOutputFile(outputFile)
+    return attempt
+  },
   store: createEntryStore(join(app.getPath('userData'), 'entries.json')),
   log: (line) => logStore.append(line),
   windowEnd: {
@@ -205,6 +202,11 @@ ipcMain.handle(channels.chooseProject, async (event) => {
 ipcMain.handle(channels.stopEntry, (_event, id: string) => entries.stop(id))
 ipcMain.handle(channels.removeEntry, (_event, id: string) => entries.remove(id))
 ipcMain.handle(channels.clear, () => entries.clear())
+// The file is looked up by the Entry, so the app window can only open a Run's own output, never a path of its choosing.
+ipcMain.handle(channels.openOutput, async (_event, id: string) => {
+  const outputFile = entries.list().find((entry) => entry.id === id)?.outputFile
+  if (outputFile) await shell.openPath(outputFile)
+})
 ipcMain.handle(channels.getClaude, async () => {
   await claudeReady
   return claude

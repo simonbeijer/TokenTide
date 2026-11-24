@@ -10,6 +10,7 @@ const api: TokenTideApi = {
   chooseProject: () => ipcRenderer.invoke(channels.chooseProject),
   stopEntry: (id) => ipcRenderer.invoke(channels.stopEntry, id),
   removeEntry: (id) => ipcRenderer.invoke(channels.removeEntry, id),
+  openOutput: (id) => ipcRenderer.invoke(channels.openOutput, id),
   clear: () => ipcRenderer.invoke(channels.clear),
   onEntriesChanged(listener) {
     const handler = (_event: IpcRendererEvent, entries: Entry[]) => listener(entries)

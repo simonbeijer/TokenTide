@@ -500,6 +500,34 @@ input:checked + .segment-face {
   font-size: var(--fs-l);
 }
 
+/* A row is a button that opens the Entry details, but looks like the plain row of the design. */
+button.schedule-row {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.schedule-row:hover .name,
+button.schedule-row[aria-expanded='true'] .name {
+  color: var(--green);
+}
+
+/* The Entry details, directly under their row. The box title needs room above it. */
+.entry-details {
+  padding: 8px 0 14px;
+}
+
+.detail-value {
+  font-size: var(--fs-m);
+  overflow-wrap: anywhere;
+}
+
 .schedule-row .time {
   width: 44px;
   color: var(--dim);

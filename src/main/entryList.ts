@@ -22,8 +22,14 @@ export interface EntryListDeps {
   /**
    * Makes the one Attempt of a Run, which lasts until Claude exits by itself. Aborting the signal must end it.
    * `onAnswer` must be called when Claude first answers, so the Window can be recalculated while the Run works.
+   * `onOutputFile` must be called with the file the full output goes in, once Claude is started and the file is made.
    */
-  runRunAttempt?: (entry: Entry, signal: AbortSignal, onAnswer: () => void) => Promise<AttemptReport>
+  runRunAttempt?: (
+    entry: Entry,
+    signal: AbortSignal,
+    onAnswer: () => void,
+    onOutputFile: (file: string) => void
+  ) => Promise<AttemptReport>
   store: EntryStore
   now?: () => Date
   /** Gets one line per event: an Attempt that ends, or an Entry that changes status without an Attempt. */
@@ -188,7 +194,12 @@ export function createEntryList({
     run.attempt = attempt
     let report: AttemptReport
     try {
-      report = await runRunAttempt(entry, attempt.signal, () => recalculateWindow(attemptStart))
+      report = await runRunAttempt(
+        entry,
+        attempt.signal,
+        () => recalculateWindow(attemptStart),
+        (outputFile) => updateEntry(entry.id, { outputFile })
+      )
     } catch {
       report = { outcome: 'Failed' }
     }

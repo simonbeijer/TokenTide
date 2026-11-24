@@ -48,6 +48,8 @@ export interface Entry {
   finishedAt?: string
   /** The last line of Claude's answer in the Attempt that finished the Entry. */
   lastLine?: string
+  /** The file a Run's full output is saved in. Missing for a Wake and for a Run whose Claude was never started. */
+  outputFile?: string
 }
 
 /** What the user picks for a Wake in "+ Add", besides the Start time. */

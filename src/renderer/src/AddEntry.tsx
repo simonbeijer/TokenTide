@@ -4,24 +4,40 @@ import { emptyEntryForm, entryFormReady, entrySubmission } from '../../shared/en
 import { EntryForm } from './EntryForm'
 
 interface Props {
+  /** Whether the form is open. The app window keeps one add form or Entry details open at a time. */
+  open: boolean
+  /** Called with true on "+ Add", and with false on a second click, Cancel or Add. */
+  onOpenChange: (open: boolean) => void
   onAddWake: (start: StartChoice, options: WakeOptions) => void
   onAddRun: (start: StartChoice, options: RunOptions) => void
 }
 
 /** The "+ Add" button and, when it is open, the form directly under it. */
-export function AddEntry({ onAddWake, onAddRun }: Props) {
-  const [open, setOpen] = useState(false)
+export function AddEntry({ open, onOpenChange, onAddWake, onAddRun }: Props) {
+  return (
+    <>
+      <button type="button" className="btn add-button" aria-expanded={open} onClick={() => onOpenChange(!open)}>
+        + Add
+      </button>
+      {open && <AddForm onClose={() => onOpenChange(false)} onAddWake={onAddWake} onAddRun={onAddRun} />}
+    </>
+  )
+}
+
+interface AddFormProps {
+  onClose: () => void
+  onAddWake: Props['onAddWake']
+  onAddRun: Props['onAddRun']
+}
+
+/** The form's values live only while it is open, so it is empty each time it opens. */
+function AddForm({ onClose, onAddWake, onAddRun }: AddFormProps) {
   const [values, setValues] = useState(emptyEntryForm)
   const [projects, setProjects] = useState<string[]>([])
 
   useEffect(() => {
-    if (open) void window.tokentide.listProjects().then(setProjects)
-  }, [open])
-
-  const close = () => {
-    setOpen(false)
-    setValues(emptyEntryForm)
-  }
+    void window.tokentide.listProjects().then(setProjects)
+  }, [])
 
   const chooseProject = async () => {
     const folder = await window.tokentide.chooseProject()
@@ -37,38 +53,26 @@ export function AddEntry({ onAddWake, onAddRun }: Props) {
     const submission = entrySubmission(values)
     if (submission.kind === 'Wake') onAddWake(submission.start, submission.options)
     else onAddRun(submission.start, submission.options)
-    close()
+    onClose()
   }
 
   return (
-    <>
-      <button
-        type="button"
-        className="btn add-button"
-        aria-expanded={open}
-        onClick={() => (open ? close() : setOpen(true))}
-      >
-        + Add
-      </button>
-      {open && (
-        <EntryForm
-          values={values}
-          onChange={setValues}
-          projects={projects}
-          onNewProject={() => void chooseProject()}
-          onSubmit={add}
-          actions={
-            <>
-              <button type="button" className="btn" onClick={close}>
-                Cancel
-              </button>
-              <button type="submit" className="btn-primary" disabled={!ready}>
-                Add
-              </button>
-            </>
-          }
-        />
-      )}
-    </>
+    <EntryForm
+      values={values}
+      onChange={setValues}
+      projects={projects}
+      onNewProject={() => void chooseProject()}
+      onSubmit={add}
+      actions={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="btn-primary" disabled={!ready}>
+            Add
+          </button>
+        </>
+      }
+    />
   )
 }
