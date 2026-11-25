@@ -2,9 +2,12 @@ import type { ClaudeLocation } from './claude'
 import type { Entry, RunOptions, StartChoice, WakeOptions } from './entry'
 import type { WeeklyReset } from './weeklyReset'
 
-/** The two values the user types into the Status panel. */
+/** The two values in the Status panel. The app reads them from Claude's output, and the user can type over them. */
 export interface StatusValues {
-  /** When the current Window ends, as an ISO timestamp, from the typed clock time: at most 5 hours ahead, otherwise already passed. */
+  /**
+   * When the current Window ends, as an ISO timestamp: read from Claude's output, recalculated after an answer,
+   * or from the typed clock time, which is at most 5 hours ahead, otherwise already passed.
+   */
   windowEnd?: string
   weeklyReset?: WeeklyReset
 }

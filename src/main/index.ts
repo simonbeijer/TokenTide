@@ -4,7 +4,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, powerMonitor, p
 import { channels, type StatusValues } from '../shared/api'
 import type { ClaudeLocation } from '../shared/claude'
 import type { RunOptions, StartChoice, WakeOptions } from '../shared/entry'
-import { nextWeeklyReset, type WeeklyReset } from '../shared/weeklyReset'
+import { nextWeeklyReset, type WeeklyReset, weeklyResetAt } from '../shared/weeklyReset'
 import { locateClaude } from './claudeLocation'
 import { createEntryList } from './entryList'
 import { createEntryStore } from './entryStore'
@@ -69,6 +69,15 @@ const entries = createEntryList({
     },
     set: (end) => {
       settings.save({ ...settings.load(), windowEnd: end.toISOString() })
+      sendToAppWindows(channels.statusValuesChanged, statusValues())
+    }
+  },
+  weeklyReset: {
+    set: (at) => {
+      const reset = weeklyResetAt(at)
+      const saved = settings.load().weeklyReset
+      if (saved?.weekday === reset.weekday && saved.clock === reset.clock) return
+      settings.save({ ...settings.load(), weeklyReset: reset })
       sendToAppWindows(channels.statusValuesChanged, statusValues())
     }
   }

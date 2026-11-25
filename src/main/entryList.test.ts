@@ -542,6 +542,90 @@ describe('entry list', () => {
       expect(windowEnd.setTo).toEqual([])
     })
 
+    describe("from Claude's output", () => {
+      const fromOutput = { windowEnd: new Date('2026-11-16T14:20:00'), weeklyReset: new Date('2026-11-20T08:00:00') }
+
+      const setupWithReset = (end?: string) => {
+        const attempt = controlledAttempt()
+        const windowEnd = memoryWindowEnd(end)
+        const weeklyResets: Date[] = []
+        const entries = createEntryList({
+          runWakeAttempt: attempt.run,
+          store: memoryStore(),
+          windowEnd,
+          weeklyReset: { set: (at) => weeklyResets.push(at) }
+        })
+        return { attempt, windowEnd, weeklyResets, entries }
+      }
+
+      it('a Wake whose output has the Window end uses it instead of calculating it', async () => {
+        const { attempt, windowEnd, weeklyResets, entries } = setupWithReset()
+        entries.addWake('Now')
+
+        attempt.finish('Done', fromOutput)
+        await vi.advanceTimersByTimeAsync(0)
+
+        expect(windowEnd.setTo).toEqual([fromOutput.windowEnd])
+        expect(weeklyResets).toEqual([fromOutput.weeklyReset])
+      })
+
+      it("uses Claude's Window end even when the Wake started inside the known Window", async () => {
+        const { attempt, windowEnd, entries } = setupWithReset('2026-11-16T12:00:00')
+        entries.addWake('Now')
+
+        attempt.finish('Done', fromOutput)
+        await vi.advanceTimersByTimeAsync(0)
+
+        expect(windowEnd.get()).toEqual(fromOutput.windowEnd)
+      })
+
+      it('does not set a Window end that is already the one known', async () => {
+        const { attempt, windowEnd, entries } = setupWithReset('2026-11-16T14:20:00')
+        entries.addWake('Now')
+
+        attempt.finish('Done', fromOutput)
+        await vi.advanceTimersByTimeAsync(0)
+
+        expect(windowEnd.setTo).toEqual([])
+      })
+
+      it('without the event, a Wake inside the known Window changes nothing', async () => {
+        const { attempt, windowEnd, weeklyResets, entries } = setupWithReset('2026-11-16T12:00:00')
+        entries.addWake('Now')
+
+        attempt.finish('Done')
+        await vi.advanceTimersByTimeAsync(0)
+
+        expect(windowEnd.setTo).toEqual([])
+        expect(weeklyResets).toEqual([])
+      })
+
+      it("a new Window end from Claude's output updates the warnings on Waiting Wakes", async () => {
+        const { attempt, entries } = setupWithReset()
+        entries.addWake('Now')
+        const later = entries.addWake({ clock: '14:00' })
+        expect(later.warning).toBeUndefined()
+
+        attempt.finish('Done', fromOutput)
+        await vi.advanceTimersByTimeAsync(0)
+
+        expect(entries.list().find((entry) => entry.id === later.id)?.warning).toBe('starts inside the Window')
+      })
+
+      it('the log line does not carry the values read from the event', async () => {
+        const lines: LogLine[] = []
+        const attempt = controlledAttempt()
+        const entries = createEntryList({ runWakeAttempt: attempt.run, store: memoryStore(), log: (line) => lines.push(line) })
+        entries.addWake('Now')
+
+        attempt.finish('Done', fromOutput)
+        await vi.advanceTimersByTimeAsync(0)
+
+        expect(lines[0]).not.toHaveProperty('windowEnd')
+        expect(lines[0]).not.toHaveProperty('weeklyReset')
+      })
+    })
+
     it('a Wake whose Start time is at or before the Window end gets a warning, but still starts at its time', () => {
       const { attempt, entries } = setup('2026-11-16T12:00:00')
 
@@ -1297,6 +1381,19 @@ describe('Run', () => {
       await vi.advanceTimersByTimeAsync(0)
 
       expect(windowEnd.get()).toEqual(new Date('2026-11-16T09:30:00'))
+    })
+
+    it("a Run whose output has the Window end and Weekly reset sets both when it ends", async () => {
+      const windowEnd = memoryWindowEnd('2026-11-16T12:00:00')
+      const weeklyResets: Date[] = []
+      const { run, entries } = setup({ windowEnd, weeklyReset: { set: (at) => weeklyResets.push(at) } })
+      entries.addRun('Now', options)
+
+      run.finish('Done', { windowEnd: new Date('2026-11-16T14:20:00'), weeklyReset: new Date('2026-11-20T08:00:00') })
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(windowEnd.get()).toEqual(new Date('2026-11-16T14:20:00'))
+      expect(weeklyResets).toEqual([new Date('2026-11-20T08:00:00')])
     })
 
     it('a Run gets no warning, even when it starts inside the known Window', () => {

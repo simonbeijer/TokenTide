@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextWeeklyReset } from './weeklyReset'
+import { nextWeeklyReset, weeklyResetAt } from './weeklyReset'
 
 const at = (text: string) => new Date(text)
 
@@ -37,5 +37,17 @@ describe('next Weekly reset', () => {
     { weekday: 1, clock: '24:00' }
   ])('rejects %j, which is not a Weekly reset', (reset) => {
     expect(() => nextWeeklyReset(reset, at('2026-11-16T10:00:00'))).toThrow()
+  })
+})
+
+describe('the Weekly reset of a moment', () => {
+  it('is its weekday and clock time, in local time', () => {
+    // Nov 20, 2026 is a Friday.
+    expect(weeklyResetAt(new Date('2026-11-20T08:05:30'))).toEqual({ weekday: 5, clock: '08:05' })
+  })
+
+  it('gives the moment back as the next Weekly reset just before it', () => {
+    const at = new Date('2026-11-22T23:00:00')
+    expect(nextWeeklyReset(weeklyResetAt(at), new Date('2026-11-22T22:59:00'))).toEqual(at)
   })
 })

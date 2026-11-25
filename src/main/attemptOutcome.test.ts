@@ -177,3 +177,54 @@ describe('isAnswer', () => {
     expect(isAnswer(line)).toBe(false)
   })
 })
+
+describe('readAttemptReport: limits from a rate_limit_event', () => {
+  // The shape of a real event, from a saved Run output.
+  const rateLimitEvent = (fiveHour: number, sevenDay: number) =>
+    JSON.stringify({
+      type: 'rate_limit_event',
+      rate_limit_info: {
+        status: 'allowed',
+        resetsAt: fiveHour,
+        rateLimitType: 'five_hour',
+        unifiedWindows: {
+          five_hour: { utilization: 0.31, resetsAt: fiveHour, status: 'allowed' },
+          seven_day: { utilization: 0.16, resetsAt: sevenDay, status: 'allowed' }
+        }
+      },
+      session_id: 'abc'
+    })
+  const done = resultLine({ is_error: false })
+
+  it('reads the Window end and the Weekly reset, given in Unix seconds', () => {
+    const report = readAttemptReport([init, rateLimitEvent(1795461600, 1795755600), done], 0)
+    expect(report.windowEnd).toEqual(new Date(1795461600 * 1000))
+    expect(report.weeklyReset).toEqual(new Date(1795755600 * 1000))
+  })
+
+  it('the last event wins', () => {
+    const report = readAttemptReport([init, rateLimitEvent(1795461600, 1795755600), rateLimitEvent(1795479600, 1795755600), done], 0)
+    expect(report.windowEnd).toEqual(new Date(1795479600 * 1000))
+  })
+
+  it('has neither without the event', () => {
+    const report = readAttemptReport([init, done], 0)
+    expect(report).not.toHaveProperty('windowEnd')
+    expect(report).not.toHaveProperty('weeklyReset')
+  })
+
+  it('ignores a value that is not a number of seconds', () => {
+    const event = JSON.stringify({
+      type: 'rate_limit_event',
+      rate_limit_info: { unifiedWindows: { five_hour: { resetsAt: 'soon' }, seven_day: {} } }
+    })
+    const report = readAttemptReport([init, event, done], 0)
+    expect(report).not.toHaveProperty('windowEnd')
+    expect(report).not.toHaveProperty('weeklyReset')
+  })
+
+  it('is still read when the Attempt failed', () => {
+    const report = readAttemptReport([init, rateLimitEvent(1795461600, 1795755600)], 1)
+    expect(report.windowEnd).toEqual(new Date(1795461600 * 1000))
+  })
+})

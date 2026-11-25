@@ -36,6 +36,8 @@ export interface EntryListDeps {
   log?: (line: LogLine) => void
   /** The Window end the user typed or the app last recalculated. Without it, Wakes neither warn nor recalculate. */
   windowEnd?: WindowEndStore
+  /** Where the Weekly reset read from Claude's output goes. */
+  weeklyReset?: { set: (at: Date) => void }
 }
 
 export interface WindowEndStore {
@@ -71,7 +73,8 @@ export function createEntryList({
   store,
   now = () => new Date(),
   log = () => {},
-  windowEnd
+  windowEnd,
+  weeklyReset
 }: EntryListDeps) {
   // Nothing can be running at start, so an Entry still marked Running was cut off by a crash.
   // Entries saved before Retry existed have no `retry` field and get false.
@@ -142,9 +145,23 @@ export function createEntryList({
   const recalculateWindow = (attemptStart: Date) => {
     if (!windowEnd) return
     const end = windowEndAfterAnswer(windowEnd.get(), attemptStart)
-    if (!end) return
+    if (end) setWindowEnd(end)
+  }
+
+  const setWindowEnd = (end: Date) => {
+    if (!windowEnd || windowEnd.get()?.getTime() === end.getTime()) return
     windowEnd.set(end)
     refreshWarnings()
+  }
+
+  /**
+   * Takes the Window end and Weekly reset that Claude's output gave, and leaves the rest of the report.
+   * Claude's own Window end is used instead of a calculated one, whether or not the Attempt succeeded.
+   */
+  const takeLimits = ({ windowEnd: end, weeklyReset: reset, ...rest }: AttemptReport) => {
+    if (end) setWindowEnd(end)
+    if (reset) weeklyReset?.set(reset)
+    return rest
   }
 
   const makeAttempt = async (id: string, retry: boolean) => {
@@ -164,10 +181,11 @@ export function createEntryList({
     } finally {
       clearTimeout(timeout)
     }
-    const { outcome: reported, ...output } = report
+    const toldWindowEnd = report.windowEnd !== undefined
+    const { outcome: reported, ...output } = takeLimits(report)
     // Limit reached is a status for Runs. For a Wake it is a failed Attempt like any other.
     const outcome = reported === 'Limit reached' ? 'Failed' : reported
-    if (outcome === 'Done') recalculateWindow(attemptStart)
+    if (outcome === 'Done' && !toldWindowEnd) recalculateWindow(attemptStart)
     // Stopped while the Attempt was ending. An answer still wins, because the Window has started then.
     if (wake.stopped) {
       if (outcome === 'Done') setStatus(id, 'Done', { lastLine: output.lastLine })
@@ -204,7 +222,7 @@ export function createEntryList({
       report = { outcome: 'Failed' }
     }
     claudeWorkingOnRun = undefined
-    const { outcome, ...output } = report
+    const { outcome, ...output } = takeLimits(report)
     if (run.stopped) {
       logEvent(entry, { status: 'Stopped', ...output, ...run.stopped })
       keepLastLine(entry.id, output.lastLine)

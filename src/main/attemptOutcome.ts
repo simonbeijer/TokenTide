@@ -11,7 +11,10 @@ interface ClaudeEvent {
   permission_denials?: unknown
   apiError?: unknown
   status?: unknown
-  rate_limit_info?: { status?: unknown }
+  rate_limit_info?: {
+    status?: unknown
+    unifiedWindows?: { five_hour?: { resetsAt?: unknown }; seven_day?: { resetsAt?: unknown } }
+  }
 }
 
 /** What one Attempt left behind: how it ended, and what the log line needs from Claude's output. */
@@ -24,6 +27,10 @@ export interface AttemptReport {
   deniedActions?: number
   /** Why the Attempt failed, when Claude's output says it, such as "not logged in". */
   note?: string
+  /** When the current Window ends, from the last `rate_limit_event`. */
+  windowEnd?: Date
+  /** The Weekly reset, from the last `rate_limit_event`. */
+  weeklyReset?: Date
 }
 
 /** The Note on an Attempt that Claude Code ended because it is not logged in. */
@@ -83,6 +90,21 @@ function deniedActionsOf(events: ClaudeEvent[]): number | undefined {
   return Array.isArray(denials) && denials.length > 0 ? denials.length : undefined
 }
 
+/** A moment given by Claude in Unix seconds, or undefined for anything that is not one. */
+function fromUnixSeconds(value: unknown): Date | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? new Date(value * 1000) : undefined
+}
+
+/** The Window end and Weekly reset from the last `rate_limit_event` that has them. Seen in Run outputs, not yet in a Wake. */
+function limitsOf(events: ClaudeEvent[]): { windowEnd?: Date; weeklyReset?: Date } {
+  const limits = events.filter((event) => event.type === 'rate_limit_event').map((event) => event.rate_limit_info?.unifiedWindows)
+  const lastResetOf = (limit: 'five_hour' | 'seven_day') =>
+    lastOf(limits.map((unified) => fromUnixSeconds(unified?.[limit]?.resetsAt)).filter((at) => at !== undefined))
+  const windowEnd = lastResetOf('five_hour')
+  const weeklyReset = lastResetOf('seven_day')
+  return { ...(windowEnd && { windowEnd }), ...(weeklyReset && { weeklyReset }) }
+}
+
 /** Reads an Attempt's outcome, session id and last line of the answer. Only JSON events are read, never free text. */
 export function readAttemptReport(lines: string[], exitCode: number | null): AttemptReport {
   const events = readEvents(lines)
@@ -95,7 +117,8 @@ export function readAttemptReport(lines: string[], exitCode: number | null): Att
     ...(sessionId !== undefined && { sessionId }),
     ...(lastLine !== undefined && { lastLine }),
     ...(deniedActions !== undefined && { deniedActions }),
-    ...(notLoggedIn(events) && { note: notLoggedInNote })
+    ...(notLoggedIn(events) && { note: notLoggedInNote }),
+    ...limitsOf(events)
   }
 }
 

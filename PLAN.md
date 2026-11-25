@@ -68,7 +68,7 @@ The fields are shown in place of the bars while the Weekly reset is not set. A c
 
 The app recalculates the Window when a Wake or a Run gets an answer from Claude after the Window end, or when no Window end is set. The new Window counts from the start of that Attempt. Claude rounds the start of a Window down to the nearest 10 minutes, so a Wake at 10:01 gives a Window from 10:00 to 15:00. When Claude's output has the Window end, the app uses it instead of calculating it.
 
-An Entry that starts inside the known Window changes nothing. The user can always type over the value.
+An Entry that starts inside the known Window changes nothing, unless Claude's output has the Window end. The user can always type over the value.
 
 When the Window end has passed and nothing new has started, bar 1 shows no Window and bar 2 shows that a Window can start now.
 
@@ -150,7 +150,7 @@ The user handles three things, and three risks are known.
 
 | Thing | Handling |
 | --- | --- |
-| Weekly reset | The user keeps track. The Status panel shows the time left once the user has typed it in. The app does nothing else with it. |
+| Weekly reset | The app reads it from Claude's output, and the user can also type it in. The app does nothing else with it. |
 | Login | The user makes sure Claude Code is logged in. The app warns when a Run is stopped by login: the Entry gets Failed with the text "not logged in". |
 | Design | The UI is drawn separately in Claude Design. The result is in `docs/design/`. Where the design and this plan differ, this plan decides. |
 
