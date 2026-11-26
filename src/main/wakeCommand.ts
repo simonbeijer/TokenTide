@@ -4,7 +4,7 @@
  */
 export function wakeCommand(): string[] {
   return [
-    '-p', '!',
+    '-p', 'Reply with only the word: ready',
     '--model', 'haiku',
     '--tools', '',
     '--disable-slash-commands',

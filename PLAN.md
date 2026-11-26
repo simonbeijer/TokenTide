@@ -190,7 +190,7 @@ The app is built with Electron, React, TypeScript and Vite, with Vitest for test
 
 ```bash
 # Wake, in an empty folder
-claude -p "!" --model haiku --tools "" --disable-slash-commands --strict-mcp-config --output-format stream-json --verbose
+claude -p "Reply with only the word: ready" --model haiku --tools "" --disable-slash-commands --strict-mcp-config --output-format stream-json --verbose
 
 # Run, in the Project's folder
 claude -p "<prompt>" --permission-mode auto --permission-prompts none --strict-mcp-config --model <model> --output-format stream-json --verbose

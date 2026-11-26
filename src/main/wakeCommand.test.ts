@@ -4,7 +4,7 @@ import { wakeCommand } from './wakeCommand'
 describe('wakeCommand', () => {
   it('is the Wake command from the plan: one character, cheapest model, no tools, skills or MCP servers', () => {
     expect(wakeCommand()).toEqual([
-      '-p', '!',
+      '-p', 'Reply with only the word: ready',
       '--model', 'haiku',
       '--tools', '',
       '--disable-slash-commands',
