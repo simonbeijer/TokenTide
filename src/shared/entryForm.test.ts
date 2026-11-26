@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Entry } from './entry'
-import { emptyEntryForm, entryFormFromEntry, type EntryFormValues, entryFormReady, entrySubmission } from './entryForm'
+import { editFormFromEntry, emptyEntryForm, entryFormFromEntry, newEntryForm, type EntryFormValues, entryFormReady, entrySubmission } from './entryForm'
 
 const form = (values: Partial<EntryFormValues>): EntryFormValues => ({ ...emptyEntryForm, ...values })
 
@@ -61,5 +61,34 @@ describe('Entry form', () => {
     const wake: Entry = { id: 'wake', kind: 'Wake', startTime: 'Now', retry: true, status: 'Running' }
 
     expect(entryFormFromEntry(wake)).toEqual({ ...emptyEntryForm, kind: 'Wake', retry: true, startAt: 'now' })
+  })
+
+  it('opens with the clock time set to now', () => {
+    expect(newEntryForm(new Date('2026-11-15T14:07:00'))).toMatchObject({ startAt: 'now', clock: '14:07' })
+  })
+
+  describe('Edit', () => {
+    const now = new Date('2026-11-15T14:07:00')
+    const wake = (status: Entry['status'], startTime: Entry['startTime']): Entry => ({ id: 'wake', kind: 'Wake', startTime, retry: true, status })
+
+    it('a Waiting Entry keeps its Start time', () => {
+      expect(editFormFromEntry(wake('Waiting', { at: new Date('2026-11-15T16:30:00').toISOString() }), now)).toMatchObject({
+        startAt: 'clock',
+        clock: '16:30',
+        retry: true
+      })
+    })
+
+    it('a Waiting Entry with Start time Now gets the clock time set to now', () => {
+      expect(editFormFromEntry(wake('Waiting', 'Now'), now)).toMatchObject({ startAt: 'now', clock: '14:07' })
+    })
+
+    it('a finished Entry starts Now, with the clock time set to now', () => {
+      expect(editFormFromEntry(wake('Stopped', { at: new Date('2026-11-15T09:00:00').toISOString() }), now)).toMatchObject({
+        startAt: 'now',
+        clock: '14:07',
+        retry: true
+      })
+    })
   })
 })

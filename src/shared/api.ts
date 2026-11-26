@@ -1,5 +1,6 @@
 import type { ClaudeLocation } from './claude'
 import type { Entry, RunOptions, StartChoice, WakeOptions } from './entry'
+import type { EntrySubmission } from './entryForm'
 import type { WeeklyReset } from './weeklyReset'
 
 /** The two values in the Status panel. The app reads them from Claude's output, and the user can type over them. */
@@ -21,6 +22,8 @@ export interface TokenTideApi {
   listProjects(): Promise<string[]>
   /** Lets the user pick a folder and saves it as a Project. Undefined when the user cancels. */
   chooseProject(): Promise<string | undefined>
+  /** Gives a Waiting Entry new values. Any other Entry is left as it is, and the promise gives undefined. */
+  editEntry(id: string, submission: EntrySubmission): Promise<Entry | undefined>
   stopEntry(id: string): Promise<void>
   /** Removes an Entry that is not Running. A Running Entry is left as it is. */
   removeEntry(id: string): Promise<void>
@@ -48,6 +51,7 @@ export const channels = {
   addRun: 'entries:add-run',
   listProjects: 'projects:list',
   chooseProject: 'projects:choose',
+  editEntry: 'entries:edit',
   stopEntry: 'entries:stop',
   removeEntry: 'entries:remove',
   openOutput: 'entries:open-output',

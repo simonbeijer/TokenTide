@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, powerMonitor, p
 import { channels, type StatusValues } from '../shared/api'
 import type { ClaudeLocation } from '../shared/claude'
 import type { RunOptions, StartChoice, WakeOptions } from '../shared/entry'
+import type { EntrySubmission } from '../shared/entryForm'
 import { nextWeeklyReset, type WeeklyReset, weeklyResetAt } from '../shared/weeklyReset'
 import { locateClaude } from './claudeLocation'
 import { createEntryList } from './entryList'
@@ -208,6 +209,7 @@ ipcMain.handle(channels.chooseProject, async (event) => {
   settings.save({ ...settings.load(), projects: withProject(settings.load().projects, folder) })
   return folder
 })
+ipcMain.handle(channels.editEntry, (_event, id: string, submission: EntrySubmission) => entries.edit(id, submission))
 ipcMain.handle(channels.stopEntry, (_event, id: string) => entries.stop(id))
 ipcMain.handle(channels.removeEntry, (_event, id: string) => entries.remove(id))
 ipcMain.handle(channels.clear, () => entries.clear())

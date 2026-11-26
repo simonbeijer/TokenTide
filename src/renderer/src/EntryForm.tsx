@@ -11,6 +11,8 @@ interface Props {
   onChange?: (values: EntryFormValues) => void
   /** Read mode for the Entry details: the same rows, filled in and not editable. */
   readOnly?: boolean
+  /** The box title. Without it: the Entry's kind, with "New " in front unless the form is in read mode. */
+  title?: string
   /** The Project folders to choose from. The form's own Project is always listed. */
   projects?: string[]
   /** Lets the user pick a new Project folder. Without it there is no "New…" button. */
@@ -29,6 +31,7 @@ export function EntryForm({
   values,
   onChange = () => {},
   readOnly = false,
+  title: givenTitle,
   projects = [],
   onNewProject,
   onSubmit,
@@ -38,7 +41,7 @@ export function EntryForm({
   const id = useId()
   const set = (changes: Partial<EntryFormValues>) => onChange({ ...values, ...changes })
   const isRun = values.kind === 'Run'
-  const title = `${readOnly ? '' : 'New '}${values.kind}`
+  const title = givenTitle ?? `${readOnly ? '' : 'New '}${values.kind}`
   const projectChoices = values.project === '' || projects.includes(values.project) ? projects : [values.project, ...projects]
 
   return (

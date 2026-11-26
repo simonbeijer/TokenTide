@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ClaudeLocation } from '../../shared/claude'
 import type { Entry } from '../../shared/entry'
+import { entryEditAction } from '../../shared/entryDetails'
 import { AddEntry } from './AddEntry'
 import { ClaudeMissing, ClaudePathButton } from './ClaudeSetting'
 import { EntryDetails } from './EntryDetails'
@@ -56,6 +57,16 @@ export function App() {
         void window.tokentide.removeEntry(entry.id)
       }}
       onOpenOutput={() => void window.tokentide.openOutput(entry.id)}
+      onEdit={(submission) => {
+        if (entryEditAction(entry) === 'Save') {
+          void window.tokentide.editEntry(entry.id, submission)
+          return
+        }
+        // A finished Entry is added again as a new one. The old one stays in the Log, and its details close.
+        setOpened(undefined)
+        if (submission.kind === 'Wake') void window.tokentide.addWake(submission.start, submission.options)
+        else void window.tokentide.addRun(submission.start, submission.options)
+      }}
     />
   )
 

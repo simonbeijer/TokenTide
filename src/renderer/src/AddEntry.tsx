@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { RunOptions, StartChoice, WakeOptions } from '../../shared/entry'
-import { emptyEntryForm, entryFormReady, entrySubmission } from '../../shared/entryForm'
+import { entryFormReady, entrySubmission, newEntryForm } from '../../shared/entryForm'
 import { EntryForm } from './EntryForm'
+import { useProjects } from './useProjects'
 
 interface Props {
   /** Whether the form is open. The app window keeps one add form or Entry details open at a time. */
@@ -30,21 +31,10 @@ interface AddFormProps {
   onAddRun: Props['onAddRun']
 }
 
-/** The form's values live only while it is open, so it is empty each time it opens. */
+/** The form's values live only while it is open, so it is empty each time it opens, with the clock time set to now. */
 function AddForm({ onClose, onAddWake, onAddRun }: AddFormProps) {
-  const [values, setValues] = useState(emptyEntryForm)
-  const [projects, setProjects] = useState<string[]>([])
-
-  useEffect(() => {
-    void window.tokentide.listProjects().then(setProjects)
-  }, [])
-
-  const chooseProject = async () => {
-    const folder = await window.tokentide.chooseProject()
-    if (!folder) return
-    setProjects(await window.tokentide.listProjects())
-    setValues((current) => ({ ...current, project: folder }))
-  }
+  const [values, setValues] = useState(() => newEntryForm(new Date()))
+  const { projects, chooseProject } = useProjects((project) => setValues((current) => ({ ...current, project })))
 
   const ready = entryFormReady(values)
 
@@ -61,7 +51,7 @@ function AddForm({ onClose, onAddWake, onAddRun }: AddFormProps) {
       values={values}
       onChange={setValues}
       projects={projects}
-      onNewProject={() => void chooseProject()}
+      onNewProject={chooseProject}
       onSubmit={add}
       actions={
         <>

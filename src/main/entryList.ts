@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Entry, EntryStatus, RunOptions, StartChoice, StartTime, WakeOptions } from '../shared/entry'
+import type { EntrySubmission } from '../shared/entryForm'
 import type { LogLine } from '../shared/log'
 import type { AttemptReport } from './attemptOutcome'
 import type { EntryStore } from './entryStore'
@@ -284,12 +285,12 @@ export function createEntryList({
     track(entry.kind === 'Run' ? makeRunAttempt(entry) : makeAttempt(entry.id, entry.retry))
   }
 
-  const add = (choice: StartChoice, fields: Omit<Entry, 'id' | 'startTime' | 'status'>): Entry => {
+  const add = (choice: StartChoice, fields: Omit<Entry, 'id' | 'startTime' | 'status'>, id: string = randomUUID()): Entry => {
     const startAt = choice === 'Now' ? now() : nextOccurrence(choice.clock, now())
     const startTime: StartTime = choice === 'Now' ? 'Now' : { at: startAt.toISOString() }
     const hardStop = fields.run?.hardStop
     const entry = withWarning({
-      id: randomUUID(),
+      id,
       startTime,
       status: 'Waiting',
       ...fields,
@@ -343,6 +344,21 @@ export function createEntryList({
     },
     addRun(choice: StartChoice, run: RunOptions): Entry {
       return add(choice, { kind: 'Run', retry: false, run })
+    },
+    /**
+     * Gives a Waiting Entry new values. It keeps its id, and its Start time is worked out again as if it were added now.
+     * Only a Waiting Entry can be changed this way; anything else is left as it is and gives undefined.
+     */
+    edit(id: string, submission: EntrySubmission): Entry | undefined {
+      const entry = entries.find((candidate) => candidate.id === id)
+      if (!entry || entry.status !== 'Waiting') return undefined
+      entries = entries.filter((candidate) => candidate.id !== id)
+      waitedForTurn.delete(id)
+      const fields: Omit<Entry, 'id' | 'startTime' | 'status'> =
+        submission.kind === 'Wake'
+          ? { kind: 'Wake', retry: submission.options.retry ?? false }
+          : { kind: 'Run', retry: false, run: submission.options }
+      return add(submission.start, fields, id)
     },
     /** Gives or takes away the warning on each Waiting Wake. Called when the user changes the Window end. */
     refreshWarnings,

@@ -8,3 +8,12 @@ export function entryDetailsAction(entry: Pick<Entry, 'kind' | 'status' | 'retry
   if (entry.status !== 'Running') return 'Remove'
   return entry.kind === 'Run' || entry.retry ? 'Stop' : undefined
 }
+
+/**
+ * What Edit leads to: a Waiting Entry is saved with its new values, and a finished Entry is added again as a new
+ * Entry, so the old one stays in the Log. A Running Entry cannot be edited.
+ */
+export function entryEditAction(entry: Pick<Entry, 'status'>): 'Save' | 'Add' | undefined {
+  if (entry.status === 'Running') return undefined
+  return entry.status === 'Waiting' ? 'Save' : 'Add'
+}

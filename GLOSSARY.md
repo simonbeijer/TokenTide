@@ -77,7 +77,7 @@ The button in the Log that removes all finished Entries at once. The Log file an
 _Avoid_: Reset, delete all
 
 **Entry details**:
-The read-only view of one Entry that opens under its row in the Schedule or the Log. It is the same component as "+ Add", shows the Entry's values, status, Note, Warning and a link to the full output, and has Stop or Remove. It has no Edit.
+The read-only view of one Entry that opens under its row in the Schedule or the Log. It is the same component as "+ Add", shows the Entry's values, status, Note, Warning and a link to the full output, and has Stop or Remove. An Entry that is not Running also has Edit, which makes the form editable: a Waiting Entry is saved with its new values, and a finished Entry is added again as a new Entry, so the old one stays in the Log.
 _Avoid_: Edit form, popup, detail view
 
 ## Entry statuses

@@ -1831,3 +1831,55 @@ describe('the Log', () => {
     expect(store.saved.map((entry) => entry.id)).toEqual([running.id, waiting.id])
   })
 })
+
+describe('edit', () => {
+  const run: RunOptions = { project: '/dev/boat-booking', prompt: 'Write tests', permissionMode: 'Auto', model: 'opus' }
+
+  it('gives a Waiting Entry new values and a new Start time, and keeps its id', () => {
+    const clock = fakeClock('2026-11-15T22:00:00')
+    const store = memoryStore()
+    const entries = createEntryList({ runWakeAttempt: controlledAttempt().run, store, now: clock.now })
+    const wake = entries.addWake({ clock: '23:30' })
+
+    const edited = entries.edit(wake.id, { kind: 'Run', start: { clock: '23:45' }, options: { ...run, hardStop: '01:00' } })
+
+    expect(edited).toMatchObject({
+      id: wake.id,
+      kind: 'Run',
+      status: 'Waiting',
+      run,
+      startTime: { at: new Date('2026-11-15T23:45:00').toISOString() },
+      hardStopAt: new Date('2026-11-16T01:00:00').toISOString()
+    })
+    expect(entries.list()).toEqual([edited])
+    expect(store.saved).toEqual([edited])
+  })
+
+  it('starts a Wake right away when it is changed to Start time Now', () => {
+    const attempt = controlledAttempt()
+    const clock = fakeClock('2026-11-15T22:00:00')
+    const entries = createEntryList({ runWakeAttempt: attempt.run, store: memoryStore(), now: clock.now })
+    const wake = entries.addWake({ clock: '23:30' })
+
+    entries.edit(wake.id, { kind: 'Wake', start: 'Now', options: { retry: true } })
+
+    expect(attempt.calls).toBe(1)
+    expect(entries.list()[0]).toMatchObject({ id: wake.id, status: 'Running', retry: true, startTime: 'Now' })
+  })
+
+  it('leaves an Entry that is not Waiting as it is', async () => {
+    const attempt = controlledAttempt()
+    const entries = createEntryList({ runWakeAttempt: attempt.run, store: memoryStore() })
+    const wake = entries.addWake('Now', { retry: true })
+    const before = entries.list()
+
+    expect(entries.edit(wake.id, { kind: 'Wake', start: { clock: '23:30' }, options: {} })).toBeUndefined()
+    entries.stop(wake.id)
+    await flush()
+    const stopped = entries.list()
+    expect(entries.edit(wake.id, { kind: 'Wake', start: { clock: '23:30' }, options: {} })).toBeUndefined()
+
+    expect(before[0].status).toBe('Running')
+    expect(entries.list()).toEqual(stopped)
+  })
+})

@@ -30,6 +30,14 @@ export const emptyEntryForm: EntryFormValues = {
   clock: ''
 }
 
+/**
+ * The "+ Add" form as it opens: empty, but with the clock time set to now, so the At field shows a time
+ * the user can step from instead of "--:--".
+ */
+export function newEntryForm(now: Date): EntryFormValues {
+  return { ...emptyEntryForm, clock: formatClock(now) }
+}
+
 export type EntrySubmission =
   | { kind: 'Wake'; start: StartChoice; options: WakeOptions }
   | { kind: 'Run'; start: StartChoice; options: RunOptions }
@@ -58,4 +66,15 @@ export function entryFormFromEntry(entry: Entry): EntryFormValues {
       : { startAt: 'clock' as const, clock: formatClock(new Date(entry.startTime.at)) }
   const { hardStop = '', ...run } = entry.run ?? {}
   return { ...emptyEntryForm, ...run, hardStop, kind: entry.kind, retry: entry.retry, ...start }
+}
+
+/**
+ * The form an Entry opens with when the user presses Edit. A Waiting Entry keeps its Start time.
+ * A finished Entry starts Now by default, because its old clock time has passed and would mean tomorrow.
+ * The clock field is never empty, so the At field always shows a time.
+ */
+export function editFormFromEntry(entry: Entry, now: Date): EntryFormValues {
+  const values = entryFormFromEntry(entry)
+  const clock = values.clock || formatClock(now)
+  return entry.status === 'Waiting' ? { ...values, clock } : { ...values, startAt: 'now', clock: formatClock(now) }
 }

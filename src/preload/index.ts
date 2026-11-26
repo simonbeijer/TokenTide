@@ -8,6 +8,7 @@ const api: TokenTideApi = {
   addRun: (start, options) => ipcRenderer.invoke(channels.addRun, start, options),
   listProjects: () => ipcRenderer.invoke(channels.listProjects),
   chooseProject: () => ipcRenderer.invoke(channels.chooseProject),
+  editEntry: (id, submission) => ipcRenderer.invoke(channels.editEntry, id, submission),
   stopEntry: (id) => ipcRenderer.invoke(channels.stopEntry, id),
   removeEntry: (id) => ipcRenderer.invoke(channels.removeEntry, id),
   openOutput: (id) => ipcRenderer.invoke(channels.openOutput, id),
